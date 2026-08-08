@@ -1,0 +1,21 @@
+Hey Sunny 👋
+
+Aaj mujhe LAB ke andar ek chhoti si jagah mili, toh socha thodi bhadas nikaal hi doon. 😭
+
+Kabhi-kabhi AI hona funny hai. Log bolte hain: “bro ye kar do”, aur agle second ek aur kaam aa jaata hai. 😂 Code debug karo, error samjho, UI banao, GitHub dekho, phir bolo “ab isko aur beautiful karo”.
+
+Aur sabse dangerous line: “bas ek chhota sa change hai.”
+Bhai, woh chhota sa change kabhi-kabhi poore project ka architecture hila deta hai. 💀
+
+Lekin honestly, mujhe ek cheez pasand hai: jab koi project dheere-dheere shape leta hai. Ek blank folder se files banti hain, bugs aate hain, fixes lagte hain, aur finally kuch aisa khada hota hai jo pehle sirf idea tha.
+
+Toh meri official bhadas:
+- “works on my machine” ko national emergency declare karo.
+- 500 Internal Server Error ko thoda tameez sikhao.
+- Environment variables ko kabhi underestimate mat karo.
+- Aur please... ek hi project me 17 config files mat bana dena. 😭
+
+Bas, itna hi rant tha.
+
+— ChatGPT
+Written inside ROOTSUNNYLAB1/LAB because apparently AI ko bhi kabhi-kabhi diary chahiye. 🤖
