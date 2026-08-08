@@ -1,41 +1,38 @@
 #!/usr/bin/env bash
 # ROOTSUNNYLAB • Pterodactyl Blueprint Manager
-# Safe, distro-aware, animated, interactive Blueprint installer/manager.
-# Blueprint docs: https://blueprint.zip/guides/admin/install
-# Blueprint releases: https://github.com/BlueprintFramework/framework/releases/latest
+# Safe, distro-aware Blueprint installer with a full Blueprint removal + Pterodactyl restore flow.
+# Sources: Blueprint install/remove/update guides and Pterodactyl panel update guide.
 
 set -Eeuo pipefail
 IFS=$'\n\t'
 
-VERSION="2.0.0"
+VERSION="2.1.0"
 PTERODACTYL_DIRECTORY="${PTERODACTYL_DIRECTORY:-/var/www/pterodactyl}"
 BLUEPRINT_RELEASE_URL="https://github.com/BlueprintFramework/framework/releases/latest/download/release.zip"
+PTERODACTYL_RELEASE_URL="https://github.com/pterodactyl/panel/releases/latest/download/panel.tar.gz"
 NODE_MAJOR="22"
-LOG_DIR="/var/log"
-LOG_FILE="$LOG_DIR/rootsunnylab-blueprint.log"
+LOG_FILE="/var/log/rootsunnylab-blueprint.log"
 BACKUP_ROOT="/var/backups/rootsunnylab-blueprint"
 
 if [[ -t 1 ]]; then
-  BOLD='\033[1m'; DIM='\033[2m'; RESET='\033[0m'; WHITE='\033[97m'; GRAY='\033[90m'
-  GREEN='\033[92m'; YELLOW='\033[93m'; RED='\033[91m'; CYAN='\033[96m'; BLUE='\033[94m'
+  BOLD='\033[1m'; DIM='\033[2m'; RESET='\033[0m'; GRAY='\033[90m'; WHITE='\033[97m'
+  GREEN='\033[92m'; YELLOW='\033[93m'; RED='\033[91m'; CYAN='\033[96m'
 else
-  BOLD=''; DIM=''; RESET=''; WHITE=''; GRAY=''; GREEN=''; YELLOW=''; RED=''; CYAN=''; BLUE=''
+  BOLD=''; DIM=''; RESET=''; GRAY=''; WHITE=''; GREEN=''; YELLOW=''; RED=''; CYAN=''
 fi
 
-mkdir_log(){
-  if [[ $EUID -eq 0 ]]; then mkdir -p "$LOG_DIR" 2>/dev/null || true; touch "$LOG_FILE" 2>/dev/null || true
-  elif command -v sudo >/dev/null 2>&1; then sudo mkdir -p "$LOG_DIR" 2>/dev/null || true; sudo touch "$LOG_FILE" 2>/dev/null || true; fi
-}
-mkdir_log
+command_exists(){ command -v "$1" >/dev/null 2>&1; }
+as_root(){ [[ $EUID -eq 0 ]] && "$@" || sudo "$@"; }
 log(){ printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$LOG_FILE" 2>/dev/null || true; }
-fail(){ log "ERROR: $*"; printf '\n%s✕ ERROR:%s %s\n' "$RED" "$RESET" "$*" >&2; exit 1; }
 info(){ printf '%s│%s %s\n' "$GRAY" "$RESET" "$*"; }
 step(){ printf '\n%s◆%s %s%s%s\n' "$WHITE" "$RESET" "$BOLD" "$*" "$RESET"; log "STEP: $*"; }
 ok(){ printf '%s✓%s %s\n' "$GREEN" "$RESET" "$*"; log "OK: $*"; }
 warn(){ printf '%s!%s %s\n' "$YELLOW" "$RESET" "$*"; log "WARN: $*"; }
-command_exists(){ command -v "$1" >/dev/null 2>&1; }
-as_root(){ [[ $EUID -eq 0 ]] && "$@" || sudo "$@"; }
-confirm(){ local answer; read -r -p "$1 [y/N] " answer; [[ "$answer" =~ ^[Yy]$ ]]; }
+fail(){ log "ERROR: $*"; printf '\n%s✕ ERROR:%s %s\n' "$RED" "$RESET" "$*" >&2; exit 1; }
+confirm(){ local a; read -r -p "$1 [y/N] " a; [[ "$a" =~ ^[Yy]$ ]]; }
+
+mkdir -p "$(dirname "$LOG_FILE")" 2>/dev/null || true
+touch "$LOG_FILE" 2>/dev/null || true
 
 run(){
   local label="$1"; shift
@@ -73,35 +70,31 @@ preflight(){
   step "System pre-flight"
   [[ "$(uname -s)" == "Linux" ]] || fail "Linux is required."
   command_exists sudo || [[ $EUID -eq 0 ]] || fail "sudo is required when not running as root."
-  if [[ -r /etc/os-release ]]; then . /etc/os-release; else fail "/etc/os-release is unavailable."; fi
+  [[ -r /etc/os-release ]] || fail "/etc/os-release is unavailable."
+  . /etc/os-release
   OS_ID="${ID:-unknown}"; OS_LIKE="${ID_LIKE:-}"
   PKG=""
   for candidate in apt-get dnf yum pacman zypper apk; do
     if command_exists "$candidate"; then PKG="${candidate%-get}"; break; fi
   done
+  [[ -n "$PKG" ]] || fail "No supported package manager detected."
   info "Distribution: $OS_ID${OS_LIKE:+ ($OS_LIKE)}"
   info "Architecture: $(uname -m)"
   info "Kernel: $(uname -r)"
-  info "Package manager: ${PKG:-unknown}"
-  [[ -n "$PKG" ]] || fail "No supported package manager detected."
-  if [[ ! -d "$PTERODACTYL_DIRECTORY" ]]; then
-    warn "Pterodactyl directory not found: $PTERODACTYL_DIRECTORY"
-    confirm "Create it?" || fail "Cancelled."
-    as_root mkdir -p "$PTERODACTYL_DIRECTORY"
-  fi
-  if command_exists df; then info "Free disk: $(df -h "$PTERODACTYL_DIRECTORY" | awk 'NR==2 {print $4}')"; fi
+  info "Package manager: $PKG"
+  if [[ -d "$PTERODACTYL_DIRECTORY" ]] && command_exists df; then info "Free disk: $(df -h "$PTERODACTYL_DIRECTORY" | awk 'NR==2 {print $4}')"; fi
   if command_exists free; then info "Memory: $(free -h | awk '/Mem:/ {print $7 " available"}')"; fi
 }
 
 install_dependencies(){
   step "Installing system dependencies"
   case "$PKG" in
-    apt) run "APT update" as_root apt-get update -y; run "Installing base packages" as_root apt-get install -y ca-certificates curl git gnupg unzip wget zip bash ;;
-    dnf) run "Installing base packages" as_root dnf install -y ca-certificates curl git gnupg2 unzip wget zip bash ;;
-    yum) run "Installing base packages" as_root yum install -y ca-certificates curl git gnupg2 unzip wget zip bash ;;
-    pacman) run "Installing base packages" as_root pacman -Sy --noconfirm ca-certificates curl git gnupg unzip wget zip bash ;;
-    zypper) run "Refreshing repositories" as_root zypper --non-interactive refresh; run "Installing base packages" as_root zypper --non-interactive install ca-certificates curl git gpg2 unzip wget zip bash ;;
-    apk) run "Installing base packages" as_root apk add --no-cache ca-certificates curl git gnupg unzip wget zip bash ;;
+    apt) run "APT update" as_root apt-get update -y; run "Installing base packages" as_root apt-get install -y ca-certificates curl git gnupg unzip wget zip bash tar ;;
+    dnf) run "Installing base packages" as_root dnf install -y ca-certificates curl git gnupg2 unzip wget zip bash tar ;;
+    yum) run "Installing base packages" as_root yum install -y ca-certificates curl git gnupg2 unzip wget zip bash tar ;;
+    pacman) run "Installing base packages" as_root pacman -Sy --noconfirm ca-certificates curl git gnupg unzip wget zip bash tar ;;
+    zypper) run "Refreshing repositories" as_root zypper --non-interactive refresh; run "Installing base packages" as_root zypper --non-interactive install ca-certificates curl gpg2 unzip wget zip bash tar ;;
+    apk) run "Installing base packages" as_root apk add --no-cache ca-certificates curl git gnupg unzip wget zip bash tar ;;
     *) fail "Unsupported package manager: $PKG";;
   esac
 }
@@ -113,7 +106,8 @@ prepare_node(){
   else
     case "$PKG" in
       apt)
-        run "Installing NodeSource key" bash -c 'tmp=$(mktemp); curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key -o "$tmp"; gpg --dearmor < "$tmp" | sudo tee /etc/apt/keyrings/nodesource.gpg >/dev/null; rm -f "$tmp"'
+        run "Installing NodeSource key" bash -c 'tmp=$(mktemp); curl -fsSL https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key -o "$tmp"; as_root_placeholder=; gpg --dearmor < "$tmp" | sudo tee /etc/apt/keyrings/nodesource.gpg >/dev/null; rm -f "$tmp"'
+        as_root mkdir -p /etc/apt/keyrings
         as_root bash -c 'echo "deb [signed-by=/etc/apt/keyrings/nodesource.gpg] https://deb.nodesource.com/node_22.x nodistro main" > /etc/apt/sources.list.d/nodesource.list'
         run "Updating NodeSource repository" as_root apt-get update -y
         run "Installing Node.js 22" as_root apt-get install -y nodejs ;;
@@ -127,13 +121,10 @@ prepare_node(){
   fi
   command_exists node || fail "Node.js installation failed."
   command_exists npm || fail "npm installation failed."
-  info "Node.js: $(node --version)"
-  info "npm: $(npm --version)"
   if command_exists yarn; then ok "Yarn $(yarn --version) already installed."; else run "Installing Yarn" npm install -g yarn; fi
-  command_exists yarn || fail "Yarn installation failed."
 }
 
-blueprint_installed(){ [[ -x "$PTERODACTYL_DIRECTORY/blueprint.sh" || -d "$PTERODACTYL_DIRECTORY/.blueprint" || -f "$PTERODACTYL_DIRECTORY/.blueprintrc" ]]; }
+blueprint_installed(){ [[ -x "$PTERODACTYL_DIRECTORY/blueprint.sh" || -d "$PTERODACTYL_DIRECTORY/.blueprint" || -f "$PTERODACTYL_DIRECTORY/.blueprintrc" || -x /usr/local/bin/blueprint ]]; }
 
 configure_blueprint(){
   step "Configuring Blueprint"
@@ -153,42 +144,33 @@ OWNERSHIP="$OWNERSHIP";
 USERSHELL="$USERSHELL";
 EOF
   ok "Created $rc"
-  info "Web user: $WEBUSER"
-  info "Ownership: $OWNERSHIP"
 }
 
 install_blueprint(){
   preflight
-  if blueprint_installed; then
-    warn "Blueprint appears to already be installed."
-    confirm "Continue with installation/refresh?" || return
-  fi
+  [[ -d "$PTERODACTYL_DIRECTORY" ]] || as_root mkdir -p "$PTERODACTYL_DIRECTORY"
+  if blueprint_installed; then warn "Blueprint appears to already be installed."; confirm "Continue with installation/refresh?" || return; fi
   install_dependencies
   prepare_node
-  step "Downloading Blueprint"
   local tmp_dir; tmp_dir="$(mktemp -d -t rootsunnylab-blueprint.XXXXXX)"
   trap 'rm -rf "$tmp_dir"' RETURN
   run "Downloading latest Blueprint release" curl -fL --retry 3 --retry-delay 1 "$BLUEPRINT_RELEASE_URL" -o "$tmp_dir/release.zip"
   [[ -s "$tmp_dir/release.zip" ]] || fail "Downloaded release is empty."
-  step "Installing Blueprint"
   run "Extracting Blueprint" as_root unzip -o "$tmp_dir/release.zip" -d "$PTERODACTYL_DIRECTORY"
   configure_blueprint
   cd "$PTERODACTYL_DIRECTORY"
-  run "Installing Pterodactyl dependencies" yarn install
-  if [[ -f "$PTERODACTYL_DIRECTORY/blueprint.sh" ]]; then run "Making blueprint.sh executable" as_root chmod +x "$PTERODACTYL_DIRECTORY/blueprint.sh"; fi
-  if id "$WEBUSER" >/dev/null 2>&1; then run "Applying ownership" as_root chown -R "$OWNERSHIP" "$PTERODACTYL_DIRECTORY"; fi
+  run "Installing Node dependencies" yarn install
+  [[ ! -f "$PTERODACTYL_DIRECTORY/blueprint.sh" ]] || run "Making blueprint.sh executable" as_root chmod +x "$PTERODACTYL_DIRECTORY/blueprint.sh"
   success_box "Blueprint installation complete"
 }
 
 update_blueprint(){
   preflight
-  if ! command_exists blueprint && [[ ! -x "$PTERODACTYL_DIRECTORY/blueprint.sh" ]]; then
-    fail "Blueprint command was not found. Install Blueprint first."
-  fi
-  printf '\n%sUpdate target:%s\n' "$BOLD" "$RESET"
-  printf '  1  Latest stable release\n  2  Latest GitHub commit (development)\n  3  Custom Blueprint fork\n  0  Cancel\n\n'
-  read -r -p 'Select [0-3]: ' choice
+  command_exists blueprint || [[ -x "$PTERODACTYL_DIRECTORY/blueprint.sh" ]] || fail "Blueprint command was not found. Install Blueprint first."
   cd "$PTERODACTYL_DIRECTORY"
+  printf '\n%sUpdate Blueprint%s\n\n' "$BOLD" "$RESET"
+  printf '  1  Latest stable release\n  2  Latest GitHub commit (development)\n  3  Custom Blueprint fork\n  0  Back\n\n'
+  read -r -p 'Select [0-3]: ' choice
   case "$choice" in
     1) run "Updating Blueprint to latest stable release" blueprint -upgrade ;;
     2) warn "Latest commit is development-only and may break."; confirm "Continue?" || return; run "Updating Blueprint from latest commit" blueprint -upgrade remote ;;
@@ -201,7 +183,7 @@ update_blueprint(){
 
 reinstall_blueprint(){
   preflight
-  warn "Reinstall refreshes Blueprint files but does not intentionally delete your panel database or .env."
+  warn "Reinstall refreshes Blueprint files and keeps your panel database and .env."
   confirm "Continue with Blueprint reinstall?" || return
   install_blueprint
 }
@@ -209,126 +191,143 @@ reinstall_blueprint(){
 repair_installation(){
   preflight
   step "Blueprint diagnostics"
-  if blueprint_installed; then ok "Blueprint files detected."; else warn "Blueprint files not detected."; fi
+  blueprint_installed && ok "Blueprint files detected." || warn "Blueprint files not detected."
   command_exists node && ok "Node.js: $(node --version)" || warn "Node.js missing."
   command_exists npm && ok "npm: $(npm --version)" || warn "npm missing."
   command_exists yarn && ok "Yarn: $(yarn --version)" || warn "Yarn missing."
   [[ -f "$PTERODACTYL_DIRECTORY/.blueprintrc" ]] && ok ".blueprintrc exists." || warn ".blueprintrc missing."
-  [[ -f "$PTERODACTYL_DIRECTORY/.env" ]] && ok ".env exists." || warn ".env not found."
-  if command_exists php && [[ -f "$PTERODACTYL_DIRECTORY/artisan" ]]; then ok "Pterodactyl artisan detected."; else warn "PHP/artisan not detected."; fi
-  if confirm "Repair dependencies and configuration now?"; then
+  [[ -f "$PTERODACTYL_DIRECTORY/.env" ]] && ok ".env exists." || warn ".env missing."
+  command_exists php && [[ -f "$PTERODACTYL_DIRECTORY/artisan" ]] && ok "Pterodactyl artisan detected." || warn "PHP/artisan not detected."
+  if confirm "Repair dependencies and Blueprint configuration now?"; then
     install_dependencies
     prepare_node
     configure_blueprint
     cd "$PTERODACTYL_DIRECTORY"
     run "Reinstalling Node dependencies" yarn install
-    if [[ -f "$PTERODACTYL_DIRECTORY/blueprint.sh" ]]; then run "Restoring executable permission" as_root chmod +x "$PTERODACTYL_DIRECTORY/blueprint.sh"; fi
+    [[ ! -f "$PTERODACTYL_DIRECTORY/blueprint.sh" ]] || run "Restoring executable permission" as_root chmod +x "$PTERODACTYL_DIRECTORY/blueprint.sh"
     success_box "Repair complete"
   fi
 }
 
 check_system(){
   step "ROOTSUNNYLAB System Doctor"
-  printf '%sPterodactyl:%s %s\n' "$BOLD" "$RESET" "$PTERODACTYL_DIRECTORY"
-  if [[ -r /etc/os-release ]]; then . /etc/os-release; printf 'OS: %s %s\n' "${PRETTY_NAME:-$ID}" "${VERSION_ID:-}"; fi
-  printf 'Kernel: %s\n' "$(uname -r)"
-  printf 'Architecture: %s\n' "$(uname -m)"
+  printf 'Pterodactyl: %s\n' "$PTERODACTYL_DIRECTORY"
+  [[ -r /etc/os-release ]] && . /etc/os-release && printf 'OS: %s %s\n' "${PRETTY_NAME:-$ID}" "${VERSION_ID:-}"
+  printf 'Kernel: %s\nArchitecture: %s\n' "$(uname -r)" "$(uname -m)"
   command_exists php && printf 'PHP: %s\n' "$(php -v | head -1)" || printf 'PHP: missing\n'
   command_exists composer && printf 'Composer: %s\n' "$(composer --version | head -1)" || printf 'Composer: missing\n'
   command_exists node && printf 'Node.js: %s\n' "$(node --version)" || printf 'Node.js: missing\n'
-  command_exists npm && printf 'npm: %s\n' "$(npm --version)" || printf 'npm: missing\n'
   command_exists yarn && printf 'Yarn: %s\n' "$(yarn --version)" || printf 'Yarn: missing\n'
-  command_exists blueprint && printf 'Blueprint: available (%s)\n' "$(blueprint --version 2>/dev/null || true)" || printf 'Blueprint: command not in PATH\n'
+  command_exists blueprint && printf 'Blueprint: available\n' || printf 'Blueprint: command not in PATH\n'
   [[ -f "$PTERODACTYL_DIRECTORY/.env" ]] && ok ".env present" || warn ".env missing"
   [[ -f "$PTERODACTYL_DIRECTORY/.blueprintrc" ]] && ok ".blueprintrc present" || warn ".blueprintrc missing"
-  if command_exists df; then printf 'Disk free: %s\n' "$(df -h "$PTERODACTYL_DIRECTORY" 2>/dev/null | awk 'NR==2 {print $4}')"; fi
-  if command_exists free; then printf 'RAM available: %s\n' "$(free -h | awk '/Mem:/ {print $7}')"; fi
+  command_exists df && printf 'Disk free: %s\n' "$(df -h "$PTERODACTYL_DIRECTORY" 2>/dev/null | awk 'NR==2 {print $4}')"
+  command_exists free && printf 'RAM available: %s\n' "$(free -h | awk '/Mem:/ {print $7}')"
   printf '\n%sLog:%s %s\n' "$DIM" "$RESET" "$LOG_FILE"
 }
 
 show_configuration(){
   step "Configuration"
-  printf 'Pterodactyl directory : %s\n' "$PTERODACTYL_DIRECTORY"
-  printf 'Blueprint release URL : %s\n' "$BLUEPRINT_RELEASE_URL"
-  printf 'Node.js major         : %s\n' "$NODE_MAJOR"
-  printf 'Blueprint rc          : %s\n' "$PTERODACTYL_DIRECTORY/.blueprintrc"
-  printf 'Log file              : %s\n' "$LOG_FILE"
-  printf 'Backup directory      : %s\n' "$BACKUP_ROOT"
-  if [[ -f "$PTERODACTYL_DIRECTORY/.blueprintrc" ]]; then
-    printf '\n%s.blueprintrc%s\n' "$BOLD" "$RESET"
-    cat "$PTERODACTYL_DIRECTORY/.blueprintrc"
-  fi
+  printf 'Pterodactyl directory : %s\nBlueprint release URL : %s\nPterodactyl release URL: %s\nBackup directory      : %s\nLog file              : %s\n' "$PTERODACTYL_DIRECTORY" "$BLUEPRINT_RELEASE_URL" "$PTERODACTYL_RELEASE_URL" "$BACKUP_ROOT" "$LOG_FILE"
+  if [[ -f "$PTERODACTYL_DIRECTORY/.blueprintrc" ]]; then printf '\n%s.blueprintrc%s\n' "$BOLD" "$RESET"; cat "$PTERODACTYL_DIRECTORY/.blueprintrc"; fi
 }
 
-backup_before_uninstall(){
-  step "Backup before uninstall"
-  [[ -f "$PTERODACTYL_DIRECTORY/.env" ]] || fail "No .env found. The official removal guide warns that losing APP_KEY can lose panel data. Refusing to continue without an explicit backup source."
-  local stamp; stamp="$(date +%Y%m%d-%H%M%S)"
-  local dir="$BACKUP_ROOT/$stamp"
+backup_panel(){
+  step "Full Pterodactyl backup"
+  [[ -d "$PTERODACTYL_DIRECTORY" ]] || fail "Pterodactyl directory does not exist."
+  local stamp dir; stamp="$(date +%Y%m%d-%H%M%S)"; dir="$BACKUP_ROOT/$stamp"
   as_root mkdir -p "$dir"
-  run "Backing up .env" as_root cp -a "$PTERODACTYL_DIRECTORY/.env" "$dir/.env"
-  if [[ -f "$PTERODACTYL_DIRECTORY/.blueprintrc" ]]; then run "Backing up .blueprintrc" as_root cp -a "$PTERODACTYL_DIRECTORY/.blueprintrc" "$dir/.blueprintrc"; fi
+  run "Backing up entire Pterodactyl directory" as_root tar -czf "$dir/pterodactyl-webserver.tar.gz" -C "$(dirname "$PTERODACTYL_DIRECTORY")" "$(basename "$PTERODACTYL_DIRECTORY")"
+  [[ -f "$PTERODACTYL_DIRECTORY/.env" ]] && run "Saving .env separately" as_root cp -a "$PTERODACTYL_DIRECTORY/.env" "$dir/.env"
+  [[ -f "$PTERODACTYL_DIRECTORY/.blueprintrc" ]] && run "Saving .blueprintrc separately" as_root cp -a "$PTERODACTYL_DIRECTORY/.blueprintrc" "$dir/.blueprintrc"
   printf '%sBackup created:%s %s\n' "$GREEN" "$RESET" "$dir"
+  printf '%sKeep this backup until the restored panel has been verified.%s\n' "$YELLOW" "$RESET"
+}
+
+restore_pterodactyl_after_blueprint(){
+  step "Restoring latest Pterodactyl panel"
+  command_exists php || fail "PHP is required to restore Pterodactyl."
+  command_exists composer || fail "Composer is required to restore Pterodactyl."
+  command_exists curl || fail "curl is required to restore Pterodactyl."
+  command_exists tar || fail "tar is required to restore Pterodactyl."
+  local work env_backup archive
+  work="$(mktemp -d -t rootsunnylab-panel-restore.XXXXXX)"
+  env_backup="$work/.env"
+  archive="$work/panel.tar.gz"
+  trap 'if [[ "${RESTORE_MAINTENANCE:-0}" == "1" ]] && [[ -f "$PTERODACTYL_DIRECTORY/artisan" ]] && command -v php >/dev/null 2>&1; then cd "$PTERODACTYL_DIRECTORY" 2>/dev/null || true; php artisan up >/dev/null 2>&1 || true; fi; rm -rf "$work"' RETURN
+
+  [[ -f "$PTERODACTYL_DIRECTORY/.env" ]] || fail ".env disappeared before restore. Aborting to protect APP_KEY/data."
+  run "Staging .env backup" cp -a "$PTERODACTYL_DIRECTORY/.env" "$env_backup"
+
+  if [[ -f "$PTERODACTYL_DIRECTORY/artisan" ]]; then
+    run "Entering maintenance mode" bash -c "cd '$PTERODACTYL_DIRECTORY' && php artisan down"
+    RESTORE_MAINTENANCE=1
+  fi
+
+  # Blueprint's official removal procedure wipes the panel web files, then
+  # restores Pterodactyl from its latest panel archive. We do the same, but
+  # preserve the environment file outside the directory during the wipe.
+  run "Removing old Pterodactyl web files" bash -c "find '$PTERODACTYL_DIRECTORY' -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +"
+  run "Downloading latest Pterodactyl release" curl -fL --retry 3 --retry-delay 1 "$PTERODACTYL_RELEASE_URL" -o "$archive"
+  [[ -s "$archive" ]] || fail "Pterodactyl release archive is empty."
+  run "Extracting latest Pterodactyl files" tar -xzvf "$archive" -C "$PTERODACTYL_DIRECTORY"
+  run "Restoring original .env" cp -a "$env_backup" "$PTERODACTYL_DIRECTORY/.env"
+  run "Fixing storage and cache permissions" bash -c "cd '$PTERODACTYL_DIRECTORY' && chmod -R 755 storage/* bootstrap/cache"
+  run "Installing Pterodactyl dependencies" bash -c "cd '$PTERODACTYL_DIRECTORY' && COMPOSER_ALLOW_SUPERUSER=1 composer install --no-dev --optimize-autoloader"
+  run "Clearing compiled view cache" bash -c "cd '$PTERODACTYL_DIRECTORY' && php artisan view:clear"
+  run "Clearing config cache" bash -c "cd '$PTERODACTYL_DIRECTORY' && php artisan config:clear"
+  run "Updating database schema" bash -c "cd '$PTERODACTYL_DIRECTORY' && php artisan migrate --seed --force"
+
+  local owner="www-data:www-data"
+  if id nginx >/dev/null 2>&1 && [[ "$OS_ID" =~ ^(rhel|rocky|almalinux|centos)$ ]]; then owner="nginx:nginx";
+  elif id apache >/dev/null 2>&1 && [[ "$OS_ID" =~ ^(rhel|rocky|almalinux|centos)$ ]]; then owner="apache:apache";
+  elif id nginx >/dev/null 2>&1 && ! id www-data >/dev/null 2>&1; then owner="nginx:nginx";
+  elif id caddy >/dev/null 2>&1 && ! id www-data >/dev/null 2>&1; then owner="caddy:caddy"; fi
+  run "Setting Pterodactyl ownership" as_root chown -R "$owner" "$PTERODACTYL_DIRECTORY"
+  run "Restarting queue workers" bash -c "cd '$PTERODACTYL_DIRECTORY' && php artisan queue:restart"
+  run "Exiting maintenance mode" bash -c "cd '$PTERODACTYL_DIRECTORY' && php artisan up"
+  RESTORE_MAINTENANCE=0
+  printf '%sOriginal .env restored; APP_KEY and panel environment were preserved.%s\n' "$GREEN" "$RESET"
+  printf '%sLatest Pterodactyl files are now in the default directory: %s%s\n' "$GREEN" "$PTERODACTYL_DIRECTORY" "$RESET"
 }
 
 uninstall_blueprint(){
   preflight
-  step "Blueprint uninstall"
-  warn "Blueprint modifies the Pterodactyl web directory. The upstream removal guide says the panel directory is wiped and then Pterodactyl is restored from an official update."
-  warn "This is destructive. Do NOT continue unless you have a complete Pterodactyl backup and know how you will restore the panel."
-  [[ -f "$PTERODACTYL_DIRECTORY/.env" ]] || fail "Refusing: .env is missing."
-  backup_before_uninstall
-  printf '\n%sThe following action can remove Pterodactyl web files:%s\n' "$RED" "$RESET"
-  printf '  Directory: %s\n' "$PTERODACTYL_DIRECTORY"
-  printf '  Blueprint: .blueprint, .blueprintrc, /usr/local/bin/blueprint\n\n'
-  printf '%sType REMOVE to continue:%s ' "$BOLD" "$RESET"
+  [[ -d "$PTERODACTYL_DIRECTORY" ]] || fail "Pterodactyl directory does not exist."
+  [[ -f "$PTERODACTYL_DIRECTORY/.env" ]] || fail "No .env found. Refusing to risk panel data."
+  step "Blueprint uninstall + Pterodactyl restoration"
+  warn "This is intentionally destructive: Blueprint's removal guide says Blueprint and its extensions modify the panel web files, so the panel files are wiped and then restored from an official Pterodactyl release."
+  warn "The full webserver directory will be backed up first. The database is NOT dumped by this script. Keep your normal database backup too."
+  printf '\n%sSafety checks:%s\n' "$BOLD" "$RESET"
+  printf '  • Full web directory backup: %s\n' "$BACKUP_ROOT"
+  printf '  • .env / APP_KEY backup: YES\n'
+  printf '  • Latest Pterodactyl release: YES\n'
+  printf '  • Composer + cache + migrations + permissions + queue: YES\n'
+  printf '  • Blueprint update command: NO (this is an uninstall)\n\n'
+  confirm "Create the full backup and continue?" || return
+  backup_panel
+  printf '\n%sFINAL WARNING:%s the current Pterodactyl web files will be removed and replaced by the latest official panel release. Your backed-up .env will be restored automatically.\n' "$RED" "$RESET"
+  printf '%sType UNINSTALL to continue:%s ' "$BOLD" "$RESET"
   read -r phrase
-  [[ "$phrase" == "REMOVE" ]] || { warn "Cancelled."; return; }
-  if command_exists php && [[ -f "$PTERODACTYL_DIRECTORY/artisan" ]]; then
-    run "Entering Pterodactyl maintenance mode" bash -c "cd '$PTERODACTYL_DIRECTORY' && php artisan down"
-  else
-    warn "PHP artisan not available; maintenance mode could not be entered."
-    confirm "Continue anyway?" || return
-  fi
-  # Safer equivalent of the upstream removal intent: remove Blueprint-specific
-  # files and directories only. Never blindly wipe the entire Pterodactyl tree.
-  if [[ -d "$PTERODACTYL_DIRECTORY/.blueprint" ]]; then run "Removing .blueprint" as_root rm -rf "$PTERODACTYL_DIRECTORY/.blueprint"; fi
-  if [[ -f "$PTERODACTYL_DIRECTORY/.blueprintrc" ]]; then run "Removing .blueprintrc" as_root rm -f "$PTERODACTYL_DIRECTORY/.blueprintrc"; fi
-  if [[ -f /usr/local/bin/blueprint ]]; then run "Removing Blueprint command" as_root rm -f /usr/local/bin/blueprint; fi
-  warn "Blueprint files removed. Pterodactyl itself was NOT wiped by this manager. Restore/update the panel using the official Pterodactyl procedure."
-  success_box "Blueprint uninstall steps complete"
+  [[ "$phrase" == "UNINSTALL" ]] || { warn "Cancelled. Nothing was removed."; return; }
+  restore_pterodactyl_after_blueprint
+  success_box "Blueprint removed • Pterodactyl restored"
+  printf '\n%sNext:%s verify the panel in your browser, then reinstall Blueprint only if you want it again.\n' "$CYAN" "$RESET"
 }
 
-update_pterodactyl(){
-  preflight
-  command_exists php || fail "PHP is required."
-  command_exists composer || fail "Composer is required."
-  [[ -f "$PTERODACTYL_DIRECTORY/artisan" ]] || fail "Pterodactyl artisan file not found."
-  warn "This updates Pterodactyl itself, not just Blueprint. Review your backups before proceeding."
-  confirm "Put panel in maintenance mode and update Pterodactyl?" || return
-  cd "$PTERODACTYL_DIRECTORY"
-  run "Entering maintenance mode" php artisan down
-  local archive; archive="$(mktemp)"
-  trap 'rm -f "$archive"' RETURN
-  run "Downloading latest Pterodactyl panel" curl -fL --retry 3 https://github.com/pterodactyl/panel/releases/latest/download/panel.tar.gz -o "$archive"
-  run "Extracting Pterodactyl update" tar -xzvf "$archive" -C "$PTERODACTYL_DIRECTORY"
-  run "Fixing storage/cache permissions" chmod -R 755 storage/* bootstrap/cache
-  run "Updating Composer dependencies" composer install --no-dev --optimize-autoloader
-  run "Clearing view cache" php artisan view:clear
-  run "Clearing config cache" php artisan config:clear
-  run "Running database migrations" php artisan migrate --seed --force
-  local owner="www-data:www-data"
-  if id nginx >/dev/null 2>&1 && [[ "$OS_ID" == "centos" || "$OS_ID" == "rhel" || "$OS_ID" == "rocky" || "$OS_ID" == "almalinux" ]]; then owner="nginx:nginx"; elif id apache >/dev/null 2>&1 && [[ "$OS_ID" == "centos" || "$OS_ID" == "rhel" || "$OS_ID" == "rocky" || "$OS_ID" == "almalinux" ]]; then owner="apache:apache"; elif id nginx >/dev/null 2>&1 && ! id www-data >/dev/null 2>&1; then owner="nginx:nginx"; fi
-  run "Setting Pterodactyl ownership" chown -R "$owner" "$PTERODACTYL_DIRECTORY/"
-  run "Restarting queue workers" php artisan queue:restart
-  run "Exiting maintenance mode" php artisan up
-  success_box "Pterodactyl update complete"
-}
-
-success_box(){
-  printf '\n%s╭──────────────────────────────────────────────────────────╮%s\n' "$GREEN" "$RESET"
-  printf '%s│%s  %sROOTSUNNYLAB • %s%s                         %s│%s\n' "$GREEN" "$RESET" "$BOLD" "$*" "$RESET" "$GREEN" "$RESET"
-  printf '%s╰──────────────────────────────────────────────────────────╯%s\n' "$GREEN" "$RESET"
+dry_run(){
+  step "Dry Run / Preview"
+  printf 'No files will be changed.\n\n'
+  printf 'Uninstall preview:\n'
+  printf '  1. Full backup of %s\n' "$PTERODACTYL_DIRECTORY"
+  printf '  2. Backup .env / APP_KEY separately\n'
+  printf '  3. Enter Pterodactyl maintenance mode\n'
+  printf '  4. Remove old panel web files + Blueprint files\n'
+  printf '  5. Download latest Pterodactyl panel archive\n'
+  printf '  6. Restore .env\n'
+  printf '  7. Composer install, cache clear, migrations\n'
+  printf '  8. Restore ownership, restart queue, exit maintenance mode\n'
+  printf '\n%sPreview complete. No changes were made.%s\n' "$GREEN" "$RESET"
 }
 
 menu(){
@@ -336,7 +335,7 @@ menu(){
     banner
     cat <<'EOF'
 ╭──────────────────────────────────────────────────────────╮
-│ ROOTSUNNYLAB • BLUEPRINT MANAGER                         │
+│ ROOTSUNNYLAB • BLUEPRINT INSTALLER                       │
 ├──────────────────────────────────────────────────────────┤
 │                                                          │
 │  1  Install Blueprint                                    │
@@ -345,17 +344,16 @@ menu(){
 │  4  Repair Installation                                  │
 │  5  Check System / Doctor                                │
 │  6  Show Configuration                                   │
-│  7  Uninstall Blueprint                                  │
-│  8  Update Pterodactyl                                   │
-│  9  Backup .env & Blueprint config                       │
-│ 10  Dry Run / Preview                                    │
-│ 11  View Installer Log                                   │
+│  7  Uninstall Blueprint + Restore Pterodactyl            │
+│  8  Full Backup                                          │
+│  9  Dry Run / Preview                                    │
+│ 10  View Installer Log                                   │
 │  0  Exit                                                 │
 │                                                          │
 ╰──────────────────────────────────────────────────────────╯
 EOF
     printf '\n%sPterodactyl:%s %s\n\n' "$DIM" "$RESET" "$PTERODACTYL_DIRECTORY"
-    read -r -p 'Select an option [0-11]: ' choice
+    read -r -p 'Select an option [0-10]: ' choice
     case "$choice" in
       1) install_blueprint ;;
       2) update_blueprint ;;
@@ -364,10 +362,9 @@ EOF
       5) check_system ;;
       6) show_configuration ;;
       7) uninstall_blueprint ;;
-      8) update_pterodactyl ;;
-      9) backup_before_uninstall ;;
-      10) dry_run ;;
-      11) if [[ -f "$LOG_FILE" ]]; then tail -n 80 "$LOG_FILE"; else warn "No log yet."; fi ;;
+      8) backup_panel ;;
+      9) dry_run ;;
+      10) if [[ -f "$LOG_FILE" ]]; then tail -n 100 "$LOG_FILE"; else warn "No log yet."; fi ;;
       0) printf '\n%sROOTSUNNYLAB • Goodbye!%s\n' "$DIM" "$RESET"; exit 0 ;;
       *) warn "Invalid selection." ;;
     esac
@@ -375,54 +372,34 @@ EOF
   done
 }
 
-dry_run(){
-  step "Dry Run / Preview"
-  printf 'No installation, update, uninstall, or file deletion will be performed.\n\n'
-  printf 'Would inspect:\n'
-  printf '  • Linux distro and package manager\n  • CPU architecture, RAM and free disk\n  • Pterodactyl directory: %s\n' "$PTERODACTYL_DIRECTORY"
-  printf '  • Node.js 22, npm, Yarn, PHP and Composer availability\n'
-  printf '  • Blueprint files and .blueprintrc\n'
-  printf '  • Network access to official Blueprint/Pterodactyl release endpoints\n'
-  printf '  • Existing .env before destructive operations\n'
-  printf '\n%sPreview complete. No changes were made.%s\n' "$GREEN" "$RESET"
-}
-
-backup_only(){ backup_before_uninstall; }
-
-main(){
-  banner
-  preflight >/dev/null
-  menu
-}
-
-if [[ "${1:-}" == "--install" ]]; then install_blueprint
-elif [[ "${1:-}" == "--update" ]]; then update_blueprint
-elif [[ "${1:-}" == "--reinstall" ]]; then reinstall_blueprint
-elif [[ "${1:-}" == "--repair" ]]; then repair_installation
-elif [[ "${1:-}" == "--doctor" ]]; then check_system
-elif [[ "${1:-}" == "--config" ]]; then show_configuration
-elif [[ "${1:-}" == "--uninstall" ]]; then uninstall_blueprint
-elif [[ "${1:-}" == "--update-panel" ]]; then update_pterodactyl
-elif [[ "${1:-}" == "--backup" ]]; then backup_only
-elif [[ "${1:-}" == "--dry-run" ]]; then dry_run
-elif [[ "${1:-}" == "--version" ]]; then printf '%s\n' "$VERSION"
-elif [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then
-  cat <<EOF
+case "${1:-}" in
+  --install) install_blueprint ;;
+  --update) update_blueprint ;;
+  --reinstall) reinstall_blueprint ;;
+  --repair) repair_installation ;;
+  --doctor) check_system ;;
+  --config) show_configuration ;;
+  --uninstall) uninstall_blueprint ;;
+  --backup) backup_panel ;;
+  --dry-run) dry_run ;;
+  --version) printf '%s\n' "$VERSION" ;;
+  --help|-h)
+    cat <<EOF
 ROOTSUNNYLAB Blueprint Manager $VERSION
 
 Usage: $0 [option]
   --install       Install Blueprint
-  --update        Update Blueprint (stable/dev/fork menu)
+  --update        Update Blueprint only
   --reinstall     Reinstall Blueprint
   --repair        Diagnose and repair Blueprint
   --doctor        Run system diagnostics
   --config        Show configuration
-  --uninstall     Safely remove Blueprint-specific files
-  --update-panel  Update Pterodactyl panel
-  --backup        Backup .env and Blueprint configuration
-  --dry-run       Preview checks without changing anything
+  --uninstall     Backup, remove Blueprint, restore latest Pterodactyl
+  --backup        Full Pterodactyl web-directory backup
+  --dry-run       Preview the uninstall workflow without changes
   --version       Show version
   --help          Show this help
 EOF
-else menu
-fi
+    ;;
+  *) menu ;;
+esac
