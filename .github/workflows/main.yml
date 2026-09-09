@@ -10,34 +10,22 @@ jobs:
 
     steps:
       - name: Setup
-        shell: bash
         run: |
-          sudo su
-          cd /root
-
-          echo "=== Ubuntu ==="
+          cd "$HOME"
+          echo "User: $(whoami)"
+          echo "Home: $HOME"
           cat /etc/os-release
 
-          echo "=== KVM ==="
-          if [ -e /dev/kvm ]; then
-            ls -l /dev/kvm
-            echo "KVM device available"
-          else
-            echo "KVM device NOT available on this runner"
-          fi
-
       - name: Install SSHX
-        shell: bash
         run: |
-          sudo su -c 'cd /root && curl -sSf https://sshx.io/get | sh'
+          cd "$HOME"
+          curl -sSf https://sshx.io/get | sh
 
       - name: Start SSHX
-        shell: bash
         run: |
-          sudo su -c 'cd /root && sshx'
+          cd "$HOME"
+          sshx
 
-      - name: Keep runner alive
-        shell: bash
+      - name: Keep Alive
         run: |
-          echo "Runner will remain active for 6 hours."
           sleep 21600
