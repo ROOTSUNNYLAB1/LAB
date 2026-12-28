@@ -26,7 +26,7 @@ jobs:
           sleep 30
           shot() { import -window root -resize 640x -quality 60 $1.jpg; echo "$1_BEGIN"; base64 -w 1000 $1.jpg; echo "$1_END"; }
           click() { xdotool mousemove $1 $2 sleep 1 mousedown 1 sleep 0.3 mouseup 1; }
-          click 142 165
+          click 142 117
           sleep 8
           xdotool key Return
           for i in $(seq 1 60); do grep -q "joined the game" client.log && break; sleep 5; done
