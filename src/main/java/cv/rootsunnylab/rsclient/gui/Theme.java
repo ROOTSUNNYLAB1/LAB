@@ -29,10 +29,26 @@ public final class Theme {
     /** Dusk sky with layered hills. Cheap: only flat fills and one gradient. */
     public static void background(DrawContext ctx, int width, int height) {
         ctx.fillGradient(0, 0, width, height, 0xFF1B1F33, 0xFF6B4C5C);
+        sky(ctx, width, height);
         double drift = (System.currentTimeMillis() % 600_000L) / 9000.0;
         hills(ctx, width, height, 0.66, 22, 0.011, drift * 0.4, 0xFF4A3A50);
         hills(ctx, width, height, 0.76, 18, 0.017, drift * 0.7 + 2, 0xFF2F2A3F);
         hills(ctx, width, height, 0.87, 12, 0.025, drift + 4, 0xFF1C1B28);
+    }
+
+    /** Soft moon and slowly twinkling stars. */
+    private static void sky(DrawContext ctx, int width, int height) {
+        double t = (System.currentTimeMillis() % 600_000L) / 900.0;
+        for (int i = 0; i < 60; i++) {
+            int x = Math.floorMod(i * 7919, Math.max(1, width));
+            int y = Math.floorMod(i * 4447, Math.max(1, height / 2));
+            int a = 50 + (int) (70 * (0.5 + 0.5 * Math.sin(t + i)));
+            ctx.fill(x, y, x + 1, y + 1, (a << 24) | 0xF3EEE6);
+        }
+        int mx = (int) (width * 0.86);
+        int my = (int) (height * 0.12);
+        rounded(ctx, mx - 6, my - 6, 34, 34, 17, 0x18F3D9B8);
+        rounded(ctx, mx, my, 22, 22, 11, 0xFFF0DCC0);
     }
 
     private static void hills(DrawContext ctx, int width, int height, double base, int amp,

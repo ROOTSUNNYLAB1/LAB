@@ -5,50 +5,72 @@ import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.gui.widget.PlayerSkinWidget;
 import net.minecraft.text.Text;
 
+/** Menu in a left sidebar, player's skin on the right (drag to rotate). */
 public class RSTitleScreen extends Screen {
+    private int side;
+
     public RSTitleScreen() {
         super(Text.literal("RS Client"));
     }
 
     @Override
     protected void init() {
-        int w = Math.min(200, width - 40);
-        int x = (width - w) / 2;
-        int y = Math.max(70, height / 2 - 36);
-        add("Singleplayer", x, y, w, () -> client.setScreen(new SelectWorldScreen(this)));
-        add("Multiplayer", x, y + 26, w, () -> client.setScreen(new MultiplayerScreen(this)));
-        add("RS Menu", x, y + 52, w, () -> client.setScreen(new ModMenuScreen(this)));
-        int half = (w - 6) / 2;
-        add("Options", x, y + 78, half, () -> client.setScreen(new OptionsScreen(this, client.options)));
-        add("Quit", x + half + 6, y + 78, half, () -> client.scheduleStop());
+        side = Math.max(120, Math.min(190, width / 3));
+        int y = Math.max(56, height / 2 - 62);
+        add("Singleplayer", y, () -> client.setScreen(new SelectWorldScreen(this)));
+        add("Multiplayer", y + 25, () -> client.setScreen(new MultiplayerScreen(this)));
+        add("RS Menu", y + 50, () -> client.setScreen(new ModMenuScreen(this)));
+        add("Options", y + 75, () -> client.setScreen(new OptionsScreen(this, client.options)));
+        add("Quit Game", y + 106, () -> client.scheduleStop());
+
+        int skinH = Math.min(220, (int) (height * 0.66));
+        int skinW = skinH * 2 / 3;
+        PlayerSkinWidget skin = new PlayerSkinWidget(skinW, skinH, client.getEntityModelLoader(),
+                client.getSkinProvider().getSkinTexturesSupplier(client.getGameProfile()));
+        skin.setPosition(skinCenter() - skinW / 2, (height - skinH) / 2);
+        addDrawableChild(skin);
     }
 
-    private void add(String label, int x, int y, int w, Runnable action) {
-        addDrawableChild(ButtonWidget.builder(Text.literal(label), b -> action.run())
-                .dimensions(x, y, w, 20).build());
+    private int skinCenter() {
+        return side + (width - side) / 2;
+    }
+
+    private void add(String label, int y, Runnable action) {
+        addDrawableChild(new SidebarButton(14, y, side - 28, 21, label, action));
     }
 
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
         Theme.background(ctx, width, height);
-        int w = Math.min(200, width - 40) + 28;
-        int top = Math.max(70, height / 2 - 36);
-        Theme.rounded(ctx, (width - w) / 2, top - 14, w, 126, 10, Theme.PANEL);
+        ctx.fill(0, 0, side, height, Theme.PANEL);
+        ctx.fill(side, 0, side + 1, height, Theme.BORDER);
 
         ctx.getMatrices().push();
-        ctx.getMatrices().translate(width / 2f, top - 46, 0);
-        ctx.getMatrices().scale(2.5f, 2.5f, 1f);
-        ctx.drawCenteredTextWithShadow(textRenderer, "RS CLIENT", 0, 0, Theme.TEXT);
+        ctx.getMatrices().translate(16, 18, 0);
+        ctx.getMatrices().scale(2f, 2f, 1f);
+        ctx.drawTextWithShadow(textRenderer, "RS", 0, 0, Theme.ACCENT);
+        ctx.drawTextWithShadow(textRenderer, " CLIENT", textRenderer.getWidth("RS"), 0, Theme.TEXT);
         ctx.getMatrices().pop();
+        Theme.rounded(ctx, 16, 40, 36, 2, 1, Theme.ACCENT);
 
-        ctx.drawTextWithShadow(textRenderer, "RS Client 1.0 | Minecraft 1.21.1", 6, height - 12, Theme.MUTED);
+        ctx.drawTextWithShadow(textRenderer, "Minecraft 1.21.1", 16, height - 14, Theme.MUTED);
+
+        // shadow under the skin, name plate above it
+        int cx = skinCenter();
+        int skinH = Math.min(220, (int) (height * 0.66));
+        int feet = (height + skinH) / 2;
+        Theme.rounded(ctx, cx - 40, feet - 4, 80, 10, 5, 0x60000000);
         String user = client.getSession().getUsername();
-        ctx.drawTextWithShadow(textRenderer, user, width - textRenderer.getWidth(user) - 6, 6, Theme.TEXT);
+        int tw = textRenderer.getWidth(user);
+        int top = Math.max(6, (height - skinH) / 2 - 20);
+        Theme.rounded(ctx, cx - tw / 2 - 8, top, tw + 16, 16, 6, Theme.PANEL);
+        ctx.drawCenteredTextWithShadow(textRenderer, user, cx, top + 4, Theme.TEXT);
+
         String note = "Not affiliated with Mojang";
-        ctx.drawTextWithShadow(textRenderer, note, width - textRenderer.getWidth(note) - 6, height - 12, Theme.MUTED);
+        ctx.drawTextWithShadow(textRenderer, note, width - textRenderer.getWidth(note) - 6, height - 14, Theme.MUTED);
     }
 
     @Override
