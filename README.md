@@ -1,0 +1,17 @@
+# RS Client (Fabric 1.21.1)
+
+## Jar kaise banaye
+**GitHub (PC setup nahi chahiye):** ye files ek naye repo me upload karo (`.github` folder bhi) ->
+Actions tab -> `build` -> finish hone par `rs-client-jar` download karo.
+
+**PC par:** JDK 21 + Gradle 8.12, folder me `gradle build`. Jar `build/libs/` me.
+
+## Install
+`mods` folder me: rs-client jar + Fabric API. FPS ke liye Sodium aur Lithium bhi daalo.
+
+## Keys
+- Right Shift: RS Menu
+- C (hold): Zoom
+- G: Fullbright
+
+Note: kuch servers Fullbright allow nahi karte, rules check kar lo.

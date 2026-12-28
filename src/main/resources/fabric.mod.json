@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "rsclient",
+  "version": "${version}",
+  "name": "RS Client",
+  "description": "Clean utility client with custom menus, HUD and FPS boosts.",
+  "authors": ["ROOT SUNNY LAB"],
+  "environment": "client",
+  "entrypoints": { "client": ["cv.rootsunnylab.rsclient.RSClient"] },
+  "mixins": ["rsclient.mixins.json"],
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": "1.21.1", "java": ">=21", "fabric-api": "*" },
+  "recommends": { "sodium": "*", "lithium": "*" }
+}
