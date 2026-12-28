@@ -1,0 +1,48 @@
+package cv.rootsunnylab.rsclient.hud;
+
+import cv.rootsunnylab.rsclient.RSClient;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.DrawContext;
+
+/** One movable piece of the HUD. */
+public abstract class HudElement {
+    public final String id;
+
+    protected HudElement(String id) {
+        this.id = id;
+    }
+
+    public abstract boolean enabled();
+
+    public abstract int width(MinecraftClient mc);
+
+    public abstract int height(MinecraftClient mc);
+
+    public abstract void draw(DrawContext ctx, MinecraftClient mc, int x, int y);
+
+    protected abstract int defaultX(MinecraftClient mc, int screenWidth);
+
+    protected abstract int defaultY(MinecraftClient mc, int screenHeight);
+
+    public int x(MinecraftClient mc, int screenWidth) {
+        float[] pos = RSClient.config.hudPositions.get(id);
+        int free = Math.max(0, screenWidth - width(mc));
+        int x = pos == null ? defaultX(mc, screenWidth) : Math.round(pos[0] * free);
+        return Math.max(0, Math.min(free, x));
+    }
+
+    public int y(MinecraftClient mc, int screenHeight) {
+        float[] pos = RSClient.config.hudPositions.get(id);
+        int free = Math.max(0, screenHeight - height(mc));
+        int y = pos == null ? defaultY(mc, screenHeight) : Math.round(pos[1] * free);
+        return Math.max(0, Math.min(free, y));
+    }
+
+    public void moveTo(MinecraftClient mc, int x, int y, int screenWidth, int screenHeight) {
+        int freeX = Math.max(1, screenWidth - width(mc));
+        int freeY = Math.max(1, screenHeight - height(mc));
+        RSClient.config.hudPositions.put(id, new float[]{
+                Math.max(0f, Math.min(1f, x / (float) freeX)),
+                Math.max(0f, Math.min(1f, y / (float) freeY))});
+    }
+}

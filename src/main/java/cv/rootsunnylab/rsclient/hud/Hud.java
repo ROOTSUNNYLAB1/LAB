@@ -1,7 +1,7 @@
 package cv.rootsunnylab.rsclient.hud;
 
-import cv.rootsunnylab.rsclient.Config;
 import cv.rootsunnylab.rsclient.RSClient;
+import cv.rootsunnylab.rsclient.gui.HudEditorScreen;
 import cv.rootsunnylab.rsclient.gui.Theme;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
@@ -9,58 +9,170 @@ import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.item.ItemStack;
 
+import java.util.List;
+import java.util.function.BooleanSupplier;
+import java.util.function.Function;
+
 public final class Hud {
     private Hud() {}
 
+    public static final List<HudElement> ELEMENTS = List.of(
+            chip("fps", () -> RSClient.config.fpsHud, 6, mc -> mc.getCurrentFps() + " FPS"),
+            chip("cps", () -> RSClient.config.cpsHud, 24, mc -> Cps.LEFT.get() + " | " + Cps.RIGHT.get() + " CPS"),
+            chip("coords", () -> RSClient.config.coordsHud, 42, Hud::coords),
+            chip("ping", () -> RSClient.config.pingHud, 60, Hud::ping),
+            new Keystrokes(),
+            new Armor());
+
     public static void render(DrawContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc.player == null || mc.options.hudHidden || mc.getDebugHud().shouldShowDebugHud()) return;
-        Config c = RSClient.config;
-        int y = 6;
-        if (c.fpsHud) y = chip(ctx, mc, mc.getCurrentFps() + " FPS", y);
-        if (c.coordsHud) {
-            y = chip(ctx, mc, String.format("XYZ %d %d %d  %s", mc.player.getBlockX(), mc.player.getBlockY(),
-                    mc.player.getBlockZ(), mc.player.getHorizontalFacing().asString().toUpperCase()), y);
+        if (mc.player == null || mc.options.hudHidden || mc.getDebugHud().shouldShowDebugHud()
+                || mc.currentScreen instanceof HudEditorScreen) return;
+        for (HudElement element : ELEMENTS) {
+            if (!element.enabled()) continue;
+            element.draw(ctx, mc, element.x(mc, ctx.getScaledWindowWidth()),
+                    element.y(mc, ctx.getScaledWindowHeight()));
         }
-        if (c.pingHud && mc.getNetworkHandler() != null) {
-            PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
-            if (entry != null) y = chip(ctx, mc, entry.getLatency() + " ms", y);
+    }
+
+    private static String coords(MinecraftClient mc) {
+        if (mc.player == null) return "XYZ 0 64 0  NORTH";
+        return String.format("XYZ %d %d %d  %s", mc.player.getBlockX(), mc.player.getBlockY(),
+                mc.player.getBlockZ(), mc.player.getHorizontalFacing().asString().toUpperCase());
+    }
+
+    private static String ping(MinecraftClient mc) {
+        if (mc.player == null || mc.getNetworkHandler() == null) return "0 ms";
+        PlayerListEntry entry = mc.getNetworkHandler().getPlayerListEntry(mc.player.getUuid());
+        return entry == null ? "0 ms" : entry.getLatency() + " ms";
+    }
+
+    private static HudElement chip(String id, BooleanSupplier enabled, int defaultY,
+                                   Function<MinecraftClient, String> text) {
+        return new HudElement(id) {
+            @Override
+            public boolean enabled() {
+                return enabled.getAsBoolean();
+            }
+
+            @Override
+            public int width(MinecraftClient mc) {
+                return mc.textRenderer.getWidth(text.apply(mc)) + 12;
+            }
+
+            @Override
+            public int height(MinecraftClient mc) {
+                return 15;
+            }
+
+            @Override
+            public void draw(DrawContext ctx, MinecraftClient mc, int x, int y) {
+                ctx.fill(x, y, x + width(mc), y + 15, Theme.PANEL);
+                ctx.drawTextWithShadow(mc.textRenderer, text.apply(mc), x + 6, y + 4, Theme.TEXT);
+            }
+
+            @Override
+            protected int defaultX(MinecraftClient mc, int screenWidth) {
+                return 6;
+            }
+
+            @Override
+            protected int defaultY(MinecraftClient mc, int screenHeight) {
+                return defaultY;
+            }
+        };
+    }
+
+    private static final class Keystrokes extends HudElement {
+        Keystrokes() {
+            super("keys");
         }
-        if (c.keystrokes) keys(ctx, mc, y + 4);
-        if (c.armorHud) armor(ctx, mc);
+
+        @Override
+        public boolean enabled() {
+            return RSClient.config.keystrokes;
+        }
+
+        @Override
+        public int width(MinecraftClient mc) {
+            return 58;
+        }
+
+        @Override
+        public int height(MinecraftClient mc) {
+            return 58;
+        }
+
+        @Override
+        public void draw(DrawContext ctx, MinecraftClient mc, int x, int y) {
+            key(ctx, mc, mc.options.forwardKey, "W", x + 20, y, 18);
+            key(ctx, mc, mc.options.leftKey, "A", x, y + 20, 18);
+            key(ctx, mc, mc.options.backKey, "S", x + 20, y + 20, 18);
+            key(ctx, mc, mc.options.rightKey, "D", x + 40, y + 20, 18);
+            key(ctx, mc, mc.options.attackKey, "LMB", x, y + 40, 28);
+            key(ctx, mc, mc.options.useKey, "RMB", x + 30, y + 40, 28);
+        }
+
+        private static void key(DrawContext ctx, MinecraftClient mc, KeyBinding bind, String label,
+                                int x, int y, int w) {
+            boolean down = bind.isPressed();
+            ctx.fill(x, y, x + w, y + 18, down ? Theme.ACCENT : Theme.PANEL);
+            ctx.drawText(mc.textRenderer, label, x + (w - mc.textRenderer.getWidth(label)) / 2, y + 5,
+                    down ? 0xFF000000 : Theme.TEXT, false);
+        }
+
+        @Override
+        protected int defaultX(MinecraftClient mc, int screenWidth) {
+            return 6;
+        }
+
+        @Override
+        protected int defaultY(MinecraftClient mc, int screenHeight) {
+            return 82;
+        }
     }
 
-    private static int chip(DrawContext ctx, MinecraftClient mc, String text, int y) {
-        Theme.rounded(ctx, 6, y, mc.textRenderer.getWidth(text) + 12, 15, 4, Theme.PANEL);
-        ctx.drawTextWithShadow(mc.textRenderer, text, 12, y + 4, Theme.TEXT);
-        return y + 18;
-    }
+    private static final class Armor extends HudElement {
+        Armor() {
+            super("armor");
+        }
 
-    private static void keys(DrawContext ctx, MinecraftClient mc, int y) {
-        key(ctx, mc, mc.options.forwardKey, "W", 26, y, 18);
-        key(ctx, mc, mc.options.leftKey, "A", 6, y + 20, 18);
-        key(ctx, mc, mc.options.backKey, "S", 26, y + 20, 18);
-        key(ctx, mc, mc.options.rightKey, "D", 46, y + 20, 18);
-        key(ctx, mc, mc.options.attackKey, "LMB", 6, y + 40, 28);
-        key(ctx, mc, mc.options.useKey, "RMB", 36, y + 40, 28);
-    }
+        @Override
+        public boolean enabled() {
+            return RSClient.config.armorHud;
+        }
 
-    private static void key(DrawContext ctx, MinecraftClient mc, KeyBinding bind, String label,
-                            int x, int y, int w) {
-        boolean down = bind.isPressed();
-        Theme.rounded(ctx, x, y, w, 18, 4, down ? Theme.ACCENT : Theme.PANEL);
-        ctx.drawCenteredTextWithShadow(mc.textRenderer, label, x + w / 2, y + 5, down ? 0xFF000000 : Theme.TEXT);
-    }
+        @Override
+        public int width(MinecraftClient mc) {
+            return 18;
+        }
 
-    private static void armor(DrawContext ctx, MinecraftClient mc) {
-        int x = ctx.getScaledWindowWidth() - 24;
-        int y = ctx.getScaledWindowHeight() / 2 - 36;
-        for (int slot = 3; slot >= 0; slot--) {
-            ItemStack stack = mc.player.getInventory().armor.get(slot);
-            if (stack.isEmpty()) continue;
-            ctx.drawItem(stack, x, y);
-            ctx.drawItemInSlot(mc.textRenderer, stack, x, y);
-            y += 18;
+        @Override
+        public int height(MinecraftClient mc) {
+            return 72;
+        }
+
+        @Override
+        public void draw(DrawContext ctx, MinecraftClient mc, int x, int y) {
+            if (mc.player == null) return;
+            int row = y;
+            for (int slot = 3; slot >= 0; slot--) {
+                ItemStack stack = mc.player.getInventory().armor.get(slot);
+                if (stack.isEmpty()) continue;
+                ctx.drawItem(stack, x + 1, row + 1);
+                ctx.drawItemInSlot(mc.textRenderer, stack, x + 1, row + 1);
+                row += 18;
+            }
+        }
+
+        @Override
+        protected int defaultX(MinecraftClient mc, int screenWidth) {
+            return screenWidth - 24;
+        }
+
+        @Override
+        protected int defaultY(MinecraftClient mc, int screenHeight) {
+            return screenHeight / 2 - 36;
         }
     }
 }

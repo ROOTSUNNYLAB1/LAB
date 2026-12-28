@@ -33,6 +33,7 @@ public class ModMenuScreen extends Screen {
                         new Module("Ping", () -> c.pingHud, v -> c.pingHud = v),
                         new Module("Keys", () -> c.keystrokes, v -> c.keystrokes = v),
                         new Module("Armor", () -> c.armorHud, v -> c.armorHud = v),
+                        new Module("CPS", () -> c.cpsHud, v -> c.cpsHud = v),
                 },
                 {
                         new Module("Sprint", () -> c.toggleSprint, v -> c.toggleSprint = v),
@@ -53,7 +54,7 @@ public class ModMenuScreen extends Screen {
     }
 
     private int top() {
-        return Math.max(6, height / 2 - 100);
+        return Math.max(4, height / 2 - 106);
     }
 
     @Override
@@ -71,8 +72,11 @@ public class ModMenuScreen extends Screen {
                 }));
             }
         }
+        addDrawableChild(ButtonWidget.builder(Text.literal("Edit HUD"),
+                        b -> client.setScreen(new HudEditorScreen(this)))
+                .dimensions(width / 2 - 104, top() + 186, 100, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> close())
-                .dimensions(width / 2 - 60, top() + 170, 120, 20).build());
+                .dimensions(width / 2 + 4, top() + 186, 100, 20).build());
     }
 
     @Override
@@ -84,7 +88,7 @@ public class ModMenuScreen extends Screen {
         int w = panelWidth();
         int left = (width - w) / 2;
         int grow = Math.round(in * w / 2f);
-        ctx.fill(width / 2 - grow, top(), width / 2 + grow, top() + 196, Theme.PANEL);
+        ctx.fill(width / 2 - grow, top(), width / 2 + grow, top() + 212, Theme.PANEL);
         ctx.fill(width / 2 - grow, top(), width / 2 + grow, top() + 2, Theme.ACCENT);
 
         ctx.drawCenteredTextWithShadow(textRenderer, "RS CLIENT", width / 2, top() + 10, Theme.TEXT);

@@ -24,11 +24,22 @@ jobs:
           gradle runClient -PwithModMenu > client.log 2>&1 &
           for i in $(seq 1 90); do grep -q "Created:.*textures/atlas/gui" client.log && break; sleep 5; done
           sleep 30
-          import -window root -resize 640x -quality 60 home.jpg
-          echo "HOME_BEGIN"; base64 -w 1000 home.jpg; echo "HOME_END"
-          xdotool mousemove 142 261 sleep 1 mousedown 1 sleep 0.3 mouseup 1
-          sleep 5
-          import -window root -resize 640x -quality 60 menu.jpg
-          echo "MENU_BEGIN"; base64 -w 1000 menu.jpg; echo "MENU_END"
+          shot() { import -window root -resize 640x -quality 60 $1.jpg; echo "$1_BEGIN"; base64 -w 1000 $1.jpg; echo "$1_END"; }
+          click() { xdotool mousemove $1 $2 sleep 1 mousedown 1 sleep 0.3 mouseup 1; }
+          click 142 165
+          sleep 8
+          xdotool key Return
+          for i in $(seq 1 60); do grep -q "joined the game" client.log && break; sleep 5; done
+          sleep 40
+          for i in 1 2 3 4 5 6; do xdotool mousedown 1 sleep 0.05 mouseup 1 sleep 0.05; done
+          shot WORLD
+          xdotool keydown Shift_R sleep 0.3 keyup Shift_R
+          sleep 4
+          shot RSMENU
+          click 318 420
+          sleep 4
+          xdotool mousemove 30 24 sleep 1 mousedown 1 sleep 0.5 mousemove 300 100 sleep 0.5 mousemove 500 100 sleep 0.5 mouseup 1
+          sleep 3
+          shot EDITOR
           grep -nE "ERROR|Exception|Mixin apply|InvalidInjection|rsclient" client.log | head -60 || true
           ! grep -qE "Mixin apply failed|InvalidInjectionException|MixinApplyError|Crash Report" client.log
