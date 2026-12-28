@@ -39,7 +39,7 @@ public class SidebarButton extends PressableWidget {
         int x = getX();
         int y = getY();
         ctx.fill(x, y, x + getWidth(), y + getHeight(), Anim.fade(0x18FFFFFF, in));
-        ctx.fill(x, y, x + Math.round(getWidth() * h), y + getHeight(), Anim.fade(0x30D9A679, in));
+        ctx.fill(x, y, x + Math.round(getWidth() * h), y + getHeight(), Anim.fade(0x22FFFFFF, in));
         ctx.fill(x, y, x + 2, y + getHeight(), Anim.fade(Theme.ACCENT, h));
 
         if (in > 0.05f) {

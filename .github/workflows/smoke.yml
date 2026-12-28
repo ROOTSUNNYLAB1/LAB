@@ -21,14 +21,14 @@ jobs:
           export LIBGL_ALWAYS_SOFTWARE=1
           Xvfb :99 -screen 0 854x480x24 &
           export DISPLAY=:99
-          gradle runClient > client.log 2>&1 &
+          gradle runClient -PwithModMenu > client.log 2>&1 &
           for i in $(seq 1 90); do grep -q "Created:.*textures/atlas/gui" client.log && break; sleep 5; done
           sleep 30
-          import -window root -resize 640x -quality 60 shot.jpg
-          xdotool mousemove 143 235 sleep 1 mousedown 1 sleep 0.3 mouseup 1
+          import -window root -resize 640x -quality 60 home.jpg
+          echo "HOME_BEGIN"; base64 -w 1000 home.jpg; echo "HOME_END"
+          xdotool mousemove 142 261 sleep 1 mousedown 1 sleep 0.3 mouseup 1
           sleep 5
           import -window root -resize 640x -quality 60 menu.jpg
           echo "MENU_BEGIN"; base64 -w 1000 menu.jpg; echo "MENU_END"
           grep -nE "ERROR|Exception|Mixin apply|InvalidInjection|rsclient" client.log | head -60 || true
-          echo "SHOT_BEGIN"; base64 -w 1000 shot.jpg; echo "SHOT_END"
           ! grep -qE "Mixin apply failed|InvalidInjectionException|MixinApplyError|Crash Report" client.log

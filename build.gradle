@@ -1,10 +1,22 @@
 plugins { id 'fabric-loom' version '1.9.2' }
 
-version = '1.3.0'
+version = '1.4.0'
 group = 'cv.rootsunnylab'
 base { archivesName = 'rs-client' }
 
+repositories {
+    if (project.hasProperty('withModMenu')) {
+        maven { url = 'https://maven.terraformersmc.com/releases/' }
+        maven { url = 'https://maven.nucleoid.xyz/' }
+    }
+}
+
 dependencies {
+    // Only for the headless boot test, never shipped
+    if (project.hasProperty('withModMenu')) {
+        modLocalRuntime 'com.terraformersmc:modmenu:11.0.3'
+        modLocalRuntime 'eu.pb4:placeholder-api:2.4.1+1.21'
+    }
     minecraft 'com.mojang:minecraft:1.21.1'
     mappings 'net.fabricmc:yarn:1.21.1+build.3:v2'
     modImplementation 'net.fabricmc:fabric-loader:0.16.10'

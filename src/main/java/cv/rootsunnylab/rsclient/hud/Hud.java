@@ -49,7 +49,7 @@ public final class Hud {
                             int x, int y, int w) {
         boolean down = bind.isPressed();
         Theme.rounded(ctx, x, y, w, 18, 4, down ? Theme.ACCENT : Theme.PANEL);
-        ctx.drawCenteredTextWithShadow(mc.textRenderer, label, x + w / 2, y + 5, Theme.TEXT);
+        ctx.drawCenteredTextWithShadow(mc.textRenderer, label, x + w / 2, y + 5, down ? 0xFF000000 : Theme.TEXT);
     }
 
     private static void armor(DrawContext ctx, MinecraftClient mc) {

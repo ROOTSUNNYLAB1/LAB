@@ -41,10 +41,10 @@ public class ToggleButton extends PressableWidget {
 
         int track = x + getWidth() - 28;
         int mid = y + getHeight() / 2;
-        ctx.fill(track, mid - 5, track + 20, mid + 5, 0xFF45475A);
+        ctx.fill(track, mid - 5, track + 20, mid + 5, 0xFF2A2A2A);
         ctx.fill(track, mid - 5, track + 20, mid + 5, Anim.fade(Theme.ACCENT, on));
         int kx = track + 1 + Math.round(on * 10);
-        ctx.fill(kx, mid - 4, kx + 8, mid + 4, Theme.TEXT);
+        ctx.fill(kx, mid - 4, kx + 8, mid + 4, state.getAsBoolean() ? 0xFF000000 : 0xFF9A9A9A);
     }
 
     @Override
