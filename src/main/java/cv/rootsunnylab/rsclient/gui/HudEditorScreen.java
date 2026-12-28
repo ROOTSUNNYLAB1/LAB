@@ -25,7 +25,10 @@ public class HudEditorScreen extends Screen {
     @Override
     protected void init() {
         dragging = null;
-        addDrawableChild(ButtonWidget.builder(Text.literal("Reset"), b -> RSClient.config.hudPositions.clear())
+        addDrawableChild(ButtonWidget.builder(Text.literal("Reset"), b -> {
+            RSClient.config.hudPositions.clear();
+            RSClient.config.hudScales.clear();
+        })
                 .dimensions(width / 2 - 104, height - 28, 100, 20).build());
         addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> close())
                 .dimensions(width / 2 + 4, height - 28, 100, 20).build());
@@ -40,7 +43,7 @@ public class HudEditorScreen extends Screen {
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
-        ctx.drawCenteredTextWithShadow(textRenderer, "Drag to move", width / 2, height - 42, Theme.MUTED);
+        ctx.drawCenteredTextWithShadow(textRenderer, "Drag to move, scroll to resize", width / 2, height - 42, Theme.MUTED);
         if (dragging != null) {
             ctx.fill(width / 2, 0, width / 2 + 1, height, 0x30FFFFFF);
             ctx.fill(0, height / 2, width, height / 2 + 1, 0x30FFFFFF);
@@ -49,10 +52,10 @@ public class HudEditorScreen extends Screen {
             if (!element.enabled()) continue;
             int x = element.x(client, width);
             int y = element.y(client, height);
-            int w = element.width(client);
-            int h = element.height(client);
+            int w = element.boxWidth(client);
+            int h = element.boxHeight(client);
             ctx.fill(x, y, x + w, y + h, 0x20FFFFFF);
-            element.draw(ctx, client, x, y);
+            element.render(ctx, client, x, y);
             boolean hot = element == dragging || (dragging == null && inside(mouseX, mouseY, x, y, w, h));
             ctx.drawBorder(x - 1, y - 1, w + 2, h + 2, hot ? 0xFFFFFFFF : 0x60FFFFFF);
         }
@@ -71,7 +74,7 @@ public class HudEditorScreen extends Screen {
                 if (!element.enabled()) continue;
                 int x = element.x(client, width);
                 int y = element.y(client, height);
-                if (inside(mouseX, mouseY, x, y, element.width(client), element.height(client))) {
+                if (inside(mouseX, mouseY, x, y, element.boxWidth(client), element.boxHeight(client))) {
                     dragging = element;
                     grabX = (int) mouseX - x;
                     grabY = (int) mouseY - y;
@@ -83,10 +86,23 @@ public class HudEditorScreen extends Screen {
     }
 
     @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double horizontal, double vertical) {
+        for (int i = Hud.ELEMENTS.size() - 1; i >= 0; i--) {
+            HudElement element = Hud.ELEMENTS.get(i);
+            if (element.enabled() && inside(mouseX, mouseY, element.x(client, width), element.y(client, height),
+                    element.boxWidth(client), element.boxHeight(client))) {
+                element.zoom(vertical);
+                return true;
+            }
+        }
+        return super.mouseScrolled(mouseX, mouseY, horizontal, vertical);
+    }
+
+    @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
         if (dragging == null) return super.mouseDragged(mouseX, mouseY, button, dx, dy);
-        int x = snap((int) mouseX - grabX, dragging.width(client), width);
-        int y = snap((int) mouseY - grabY, dragging.height(client), height);
+        int x = snap((int) mouseX - grabX, dragging.boxWidth(client), width);
+        int y = snap((int) mouseY - grabY, dragging.boxHeight(client), height);
         dragging.moveTo(client, x, y, width, height);
         return true;
     }

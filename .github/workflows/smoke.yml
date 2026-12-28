@@ -25,21 +25,34 @@ jobs:
           for i in $(seq 1 90); do grep -q "Created:.*textures/atlas/gui" client.log && break; sleep 5; done
           sleep 30
           shot() { import -window root -resize 640x -quality 60 $1.jpg; echo "$1_BEGIN"; base64 -w 1000 $1.jpg; echo "$1_END"; }
-          click() { xdotool mousemove $1 $2 sleep 1 mousedown 1 sleep 0.3 mouseup 1; }
+          click() { xdotool mousemove $1 $2 sleep 1 mousedown 1 sleep 0.3 mouseup 1; sleep 1; }
+          tap() { xdotool keydown $1 sleep 0.3 keyup $1; sleep 1; }
+          cmd() { tap slash; xdotool type --delay 60 "$1"; sleep 1; tap Return; }
           click 142 117
           sleep 8
+          click 427 257
+          shot CREATE
           xdotool key Return
           for i in $(seq 1 60); do grep -q "joined the game" client.log && break; sleep 5; done
           sleep 40
-          for i in 1 2 3 4 5 6; do xdotool mousedown 1 sleep 0.05 mouseup 1 sleep 0.05; done
-          shot WORLD
-          xdotool keydown Shift_R sleep 0.3 keyup Shift_R
-          sleep 4
+          tap b; sleep 3
+          click 527 76
+          shot LIST
+          tap Escape
+          xdotool keydown s sleep 2.5 keyup s; sleep 4
+          shot BEAM
+          cmd "effect give @s speed 300 1"
+          cmd "item replace entity @s armor.head with iron_helmet[damage=160]"
+          sleep 6
+          shot HUD
+          cmd "kill"
+          sleep 5
+          click 427 288
+          sleep 8
+          tap b; sleep 3
+          shot DEATH
+          tap Escape
+          tap Shift_R; sleep 3
           shot RSMENU
-          click 318 420
-          sleep 4
-          xdotool mousemove 30 24 sleep 1 mousedown 1 sleep 0.5 mousemove 300 100 sleep 0.5 mousemove 500 100 sleep 0.5 mouseup 1
-          sleep 3
-          shot EDITOR
           grep -nE "ERROR|Exception|Mixin apply|InvalidInjection|rsclient" client.log | head -60 || true
           ! grep -qE "Mixin apply failed|InvalidInjectionException|MixinApplyError|Crash Report" client.log

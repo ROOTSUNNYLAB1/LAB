@@ -1,6 +1,8 @@
 {
   "category.rsclient": "RS Client",
   "key.rsclient.menu": "Open RS Menu",
+  "key.rsclient.waypoints": "Waypoints",
+  "key.rsclient.freelook": "Freelook (hold)",
   "key.rsclient.zoom": "Zoom (hold)",
   "key.rsclient.fullbright": "Toggle Fullbright"
 }

@@ -24,6 +24,50 @@ public class Config {
     public boolean fewerParticles = false;
     public boolean noWeather = false;
     public boolean cpsHud = true;
+    public boolean effectsHud = true;
+    public boolean clockHud = false;
+    public boolean ramHud = false;
+    public boolean serverHud = false;
+    public boolean armorAlert = true;
+    public boolean waypoints = true;
+    public boolean deathPoint = true;
+    public boolean freelook = false;
+    /** 0 = vanilla crosshair, then cross, dot, box. */
+    public int crosshairStyle = 0;
+    public int crosshairSize = 4;
+    public int crosshairGap = 2;
+    public int crosshairColor = 0;
+    public Map<String, Float> hudScales = new HashMap<>();
+    public int profile = 0;
+    public Map<String, Layout> layouts = new HashMap<>();
+
+    public static final String[] PROFILES = {"Survival", "PvP", "Custom"};
+
+    /** Snapshot of the HUD for one profile. */
+    public static class Layout {
+        Map<String, float[]> positions = new HashMap<>();
+        Map<String, Float> scales = new HashMap<>();
+        boolean[] shown;
+    }
+
+    public void nextProfile() {
+        Layout old = new Layout();
+        old.positions.putAll(hudPositions);
+        old.scales.putAll(hudScales);
+        old.shown = new boolean[]{fpsHud, cpsHud, coordsHud, pingHud, keystrokes, armorHud,
+                effectsHud, clockHud, ramHud, serverHud};
+        layouts.put(PROFILES[profile], old);
+
+        profile = (profile + 1) % PROFILES.length;
+        Layout next = layouts.get(PROFILES[profile]);
+        if (next == null) return; // a new profile starts as a copy
+        hudPositions = new HashMap<>(next.positions);
+        hudScales = new HashMap<>(next.scales);
+        boolean[] s = next.shown;
+        if (s == null || s.length != 10) return;
+        fpsHud = s[0]; cpsHud = s[1]; coordsHud = s[2]; pingHud = s[3]; keystrokes = s[4];
+        armorHud = s[5]; effectsHud = s[6]; clockHud = s[7]; ramHud = s[8]; serverHud = s[9];
+    }
     /** HUD element id -> {x, y} as a 0..1 share of the free screen space. */
     public Map<String, float[]> hudPositions = new HashMap<>();
 
@@ -37,6 +81,10 @@ public class Config {
                 if (c != null) {
                     if (c.hudPositions == null) c.hudPositions = new HashMap<>();
                     c.hudPositions.values().removeIf(p -> p == null || p.length != 2);
+                    if (c.hudScales == null) c.hudScales = new HashMap<>();
+                    if (c.layouts == null) c.layouts = new HashMap<>();
+                    c.hudScales.values().removeIf(v -> v == null);
+                    c.profile = Math.floorMod(c.profile, PROFILES.length);
                     return c;
                 }
             }

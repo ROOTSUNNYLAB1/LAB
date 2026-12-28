@@ -14,69 +14,90 @@ import java.util.function.Consumer;
 public class ModMenuScreen extends Screen {
     private record Module(String name, BooleanSupplier get, Consumer<Boolean> set) {}
 
-    private static final String[] HEADINGS = {"HUD", "UTILITY", "PERFORMANCE"};
+    private static final String[] TABS = {"HUD", "Utility", "Performance"};
+    private static int tab;
 
     private final Screen parent;
-    private final long openedAt = Util.getMeasuringTimeMs();
+    private long openedAt = Util.getMeasuringTimeMs();
 
     public ModMenuScreen(Screen parent) {
         super(Text.literal("RS Menu"));
         this.parent = parent;
     }
 
-    private Module[][] columns() {
+    private Module[] modules() {
         Config c = RSClient.config;
-        return new Module[][]{
-                {
-                        new Module("FPS", () -> c.fpsHud, v -> c.fpsHud = v),
-                        new Module("Coords", () -> c.coordsHud, v -> c.coordsHud = v),
-                        new Module("Ping", () -> c.pingHud, v -> c.pingHud = v),
-                        new Module("Keys", () -> c.keystrokes, v -> c.keystrokes = v),
-                        new Module("Armor", () -> c.armorHud, v -> c.armorHud = v),
-                        new Module("CPS", () -> c.cpsHud, v -> c.cpsHud = v),
-                },
-                {
-                        new Module("Sprint", () -> c.toggleSprint, v -> c.toggleSprint = v),
-                        new Module("Bright", () -> c.fullbright, v -> c.fullbright = v),
-                        new Module("RS Menus", () -> c.customMenus, v -> c.customMenus = v),
-                },
-                {
-                        new Module("Idle cap", () -> c.unfocusedLimit, v -> c.unfocusedLimit = v),
-                        new Module("Culling", () -> c.entityCulling, v -> c.entityCulling = v),
-                        new Module("Low FX", () -> c.fewerParticles, v -> c.fewerParticles = v),
-                        new Module("No rain", () -> c.noWeather, v -> c.noWeather = v),
-                },
+        return switch (tab) {
+            case 0 -> new Module[]{
+                    new Module("FPS", () -> c.fpsHud, v -> c.fpsHud = v),
+                    new Module("CPS", () -> c.cpsHud, v -> c.cpsHud = v),
+                    new Module("Coords", () -> c.coordsHud, v -> c.coordsHud = v),
+                    new Module("Ping", () -> c.pingHud, v -> c.pingHud = v),
+                    new Module("Keystrokes", () -> c.keystrokes, v -> c.keystrokes = v),
+                    new Module("Armor", () -> c.armorHud, v -> c.armorHud = v),
+                    new Module("Effects", () -> c.effectsHud, v -> c.effectsHud = v),
+                    new Module("Clock", () -> c.clockHud, v -> c.clockHud = v),
+                    new Module("RAM", () -> c.ramHud, v -> c.ramHud = v),
+                    new Module("Server IP", () -> c.serverHud, v -> c.serverHud = v),
+            };
+            case 1 -> new Module[]{
+                    new Module("Auto Sprint", () -> c.toggleSprint, v -> c.toggleSprint = v),
+                    new Module("Fullbright", () -> c.fullbright, v -> c.fullbright = v),
+                    new Module("Waypoints", () -> c.waypoints, v -> c.waypoints = v),
+                    new Module("Death Point", () -> c.deathPoint, v -> c.deathPoint = v),
+                    new Module("Armor Alert", () -> c.armorAlert, v -> c.armorAlert = v),
+                    new Module("Freelook", () -> c.freelook, v -> c.freelook = v),
+                    new Module("RS Menus", () -> c.customMenus, v -> c.customMenus = v),
+            };
+            default -> new Module[]{
+                    new Module("Idle FPS cap", () -> c.unfocusedLimit, v -> c.unfocusedLimit = v),
+                    new Module("Culling", () -> c.entityCulling, v -> c.entityCulling = v),
+                    new Module("Low particles", () -> c.fewerParticles, v -> c.fewerParticles = v),
+                    new Module("No rain", () -> c.noWeather, v -> c.noWeather = v),
+            };
         };
     }
 
-    private int panelWidth() {
-        return Math.min(372, width - 12);
-    }
-
     private int top() {
-        return Math.max(4, height / 2 - 106);
+        return Math.max(4, height / 2 - 112);
     }
 
     @Override
     protected void init() {
-        Module[][] cols = columns();
-        int left = (width - panelWidth()) / 2;
-        int colWidth = (panelWidth() - 24) / 3;
-        for (int col = 0; col < cols.length; col++) {
-            for (int row = 0; row < cols[col].length; row++) {
-                Module m = cols[col][row];
-                addDrawableChild(new ToggleButton(left + 6 + col * (colWidth + 6), top() + 44 + row * 23,
-                        colWidth, 20, m.name(), 60 + row * 35 + col * 60, m.get(), () -> {
-                    m.set().accept(!m.get().getAsBoolean());
-                    RSClient.config.save();
-                }));
-            }
+        int left = width / 2 - 154;
+        for (int i = 0; i < TABS.length; i++) {
+            int index = i;
+            button(TABS[i], left + i * 104, top() + 24, 100, () -> {
+                tab = index;
+                clearAndInit();
+            });
         }
-        addDrawableChild(ButtonWidget.builder(Text.literal("Edit HUD"),
-                        b -> client.setScreen(new HudEditorScreen(this)))
-                .dimensions(width / 2 - 104, top() + 186, 100, 20).build());
-        addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> close())
-                .dimensions(width / 2 + 4, top() + 186, 100, 20).build());
+        Module[] mods = modules();
+        for (int i = 0; i < mods.length; i++) {
+            Module mod = mods[i];
+            addDrawableChild(new ToggleButton(left + (i % 2) * 156, top() + 52 + (i / 2) * 23,
+                    152, 20, mod.name(), 30 + i * 30, mod.get(), () -> {
+                mod.set().accept(!mod.get().getAsBoolean());
+                RSClient.config.save();
+            }));
+        }
+        int row = top() + 172;
+        button("Edit HUD", left, row, 100, () -> client.setScreen(new HudEditorScreen(this)));
+        button("Crosshair", left + 104, row, 100, () -> client.setScreen(new CrosshairScreen(this)));
+        ButtonWidget waypoints = button("Waypoints", left + 208, row, 100,
+                () -> client.setScreen(new WaypointScreen(this)));
+        waypoints.active = client.world != null;
+        button("Profile: " + Config.PROFILES[RSClient.config.profile], left, row + 24, 152, () -> {
+            RSClient.config.nextProfile();
+            RSClient.config.save();
+            clearAndInit();
+        });
+        button("Done", left + 156, row + 24, 152, this::close);
+    }
+
+    private ButtonWidget button(String label, int x, int y, int w, Runnable action) {
+        return addDrawableChild(ButtonWidget.builder(Text.literal(label), b -> action.run())
+                .dimensions(x, y, w, 20).build());
     }
 
     @Override
@@ -85,18 +106,13 @@ public class ModMenuScreen extends Screen {
         if (client.world == null) Theme.background(ctx, width, height);
         else ctx.fill(0, 0, width, height, Anim.fade(0x90000000, in));
 
-        int w = panelWidth();
-        int left = (width - w) / 2;
-        int grow = Math.round(in * w / 2f);
-        ctx.fill(width / 2 - grow, top(), width / 2 + grow, top() + 212, Theme.PANEL);
+        int grow = Math.round(in * 162);
+        ctx.fill(width / 2 - grow, top(), width / 2 + grow, top() + 224, Theme.PANEL);
         ctx.fill(width / 2 - grow, top(), width / 2 + grow, top() + 2, Theme.ACCENT);
-
+        // underline of the open tab
+        int x = width / 2 - 154 + tab * 104;
+        ctx.fill(x, top() + 46, x + 100, top() + 48, Theme.ACCENT);
         ctx.drawCenteredTextWithShadow(textRenderer, "RS CLIENT", width / 2, top() + 10, Theme.TEXT);
-        int colWidth = (w - 24) / 3;
-        for (int col = 0; col < HEADINGS.length; col++) {
-            ctx.drawTextWithShadow(textRenderer, HEADINGS[col], left + 6 + col * (colWidth + 6),
-                    top() + 30, Theme.MUTED);
-        }
     }
 
     @Override

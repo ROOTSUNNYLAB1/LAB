@@ -2,6 +2,10 @@ package cv.rootsunnylab.rsclient;
 
 import cv.rootsunnylab.rsclient.gui.ModMenuScreen;
 import cv.rootsunnylab.rsclient.gui.Transitions;
+import cv.rootsunnylab.rsclient.gui.WaypointScreen;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
+import net.minecraft.client.sound.PositionedSoundInstance;
+import net.minecraft.sound.SoundEvents;
 import cv.rootsunnylab.rsclient.hud.Hud;
 import cv.rootsunnylab.rsclient.mixin.SimpleOptionAccessor;
 import net.fabricmc.api.ClientModInitializer;
@@ -21,6 +25,10 @@ public class RSClient implements ClientModInitializer {
     public static Config config;
     public static KeyBinding zoomKey;
     private static KeyBinding menuKey;
+    public static KeyBinding freelookKey;
+    private static KeyBinding waypointKey;
+    private static boolean wasDead;
+    private static boolean wasArmorLow;
     private static KeyBinding fullbrightKey;
     private static double oldGamma = 0.5;
     private static boolean gammaApplied = false;
@@ -32,6 +40,9 @@ public class RSClient implements ClientModInitializer {
         menuKey = key("menu", GLFW.GLFW_KEY_RIGHT_SHIFT);
         zoomKey = key("zoom", GLFW.GLFW_KEY_C);
         fullbrightKey = key("fullbright", GLFW.GLFW_KEY_G);
+        waypointKey = key("waypoints", GLFW.GLFW_KEY_B);
+        freelookKey = key("freelook", GLFW.GLFW_KEY_LEFT_ALT);
+        WorldRenderEvents.AFTER_TRANSLUCENT.register(WaypointRenderer::render);
 
         HudRenderCallback.EVENT.register((context, tickCounter) -> Hud.render(context));
 
@@ -42,6 +53,11 @@ public class RSClient implements ClientModInitializer {
                 config.save();
             }
             applyGamma(client);
+            while (waypointKey.wasPressed()) {
+                if (client.world != null) client.setScreen(new WaypointScreen(client.currentScreen));
+            }
+            Freelook.tick(client);
+            watchPlayer(client);
             if (config.toggleSprint && client.player != null && client.options.forwardKey.isPressed()) {
                 client.player.setSprinting(!client.player.isSneaking() && !client.player.isUsingItem()
                         && !client.player.horizontalCollision
@@ -56,6 +72,24 @@ public class RSClient implements ClientModInitializer {
                 client.options.write();
             }
         });
+    }
+
+    /** Records death spots and warns once when armor is about to break. */
+    private static void watchPlayer(MinecraftClient client) {
+        if (client.player == null || client.world == null) {
+            wasDead = false;
+            wasArmorLow = false;
+            return;
+        }
+        boolean dead = client.player.isDead();
+        if (dead && !wasDead && config.deathPoint) Waypoints.markDeath(client);
+        wasDead = dead;
+
+        boolean low = config.armorAlert && ArmorCheck.lowest(client.player) != null;
+        if (low && !wasArmorLow) {
+            client.getSoundManager().play(PositionedSoundInstance.master(SoundEvents.ENTITY_EXPERIENCE_ORB_PICKUP, 0.6f));
+        }
+        wasArmorLow = low;
     }
 
     private static void applyGamma(MinecraftClient client) {

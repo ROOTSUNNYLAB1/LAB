@@ -13,6 +13,9 @@ Actions tab -> `build` -> finish hone par `rs-client-jar` download karo.
 - Right Shift: RS Menu
 - C (hold): Zoom
 - G: Fullbright
+- B: Waypoints (3D beam, death spot auto save)
+- Left Alt (hold): Freelook (RS Menu me on karo; kai servers pe ban hai)
+- Edit HUD: drag = move, scroll = resize
 
 Note: kuch servers Fullbright allow nahi karte, rules check kar lo.
 

@@ -1,5 +1,6 @@
 package cv.rootsunnylab.rsclient.hud;
 
+import cv.rootsunnylab.rsclient.ArmorCheck;
 import cv.rootsunnylab.rsclient.RSClient;
 import cv.rootsunnylab.rsclient.gui.Anim;
 import cv.rootsunnylab.rsclient.gui.HudEditorScreen;
@@ -8,8 +9,12 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.option.KeyBinding;
+import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.item.ItemStack;
 
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +30,21 @@ public final class Hud {
             chip("coords", () -> RSClient.config.coordsHud, 42, Hud::coords),
             chip("ping", () -> RSClient.config.pingHud, 60, Hud::ping),
             new Keystrokes(),
-            new Armor());
+            new Armor(),
+            right("clock", () -> RSClient.config.clockHud, 42, mc -> LocalTime.now().format(CLOCK)),
+            right("ram", () -> RSClient.config.ramHud, 60, mc -> ram()),
+            right("server", () -> RSClient.config.serverHud, 78, mc -> mc.getCurrentServerEntry() != null
+                    ? mc.getCurrentServerEntry().address : "Singleplayer"),
+            new Effects(),
+            new ArmorAlert());
+
+    private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("hh:mm a");
+
+    private static String ram() {
+        Runtime rt = Runtime.getRuntime();
+        long used = (rt.totalMemory() - rt.freeMemory()) / 1048576;
+        return "RAM " + used + " / " + rt.maxMemory() / 1048576 + " MB";
+    }
 
     public static void render(DrawContext ctx) {
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -33,7 +52,7 @@ public final class Hud {
                 || mc.currentScreen instanceof HudEditorScreen) return;
         for (HudElement element : ELEMENTS) {
             if (!element.enabled()) continue;
-            element.draw(ctx, mc, element.x(mc, ctx.getScaledWindowWidth()),
+            element.render(ctx, mc, element.x(mc, ctx.getScaledWindowWidth()),
                     element.y(mc, ctx.getScaledWindowHeight()));
         }
     }
@@ -84,6 +103,143 @@ public final class Hud {
                 return defaultY;
             }
         };
+    }
+
+    /** Same as a chip, but starts on the right edge. */
+    private static HudElement right(String id, BooleanSupplier enabled, int defaultY,
+                                    Function<MinecraftClient, String> text) {
+        HudElement base = chip(id, enabled, defaultY, text);
+        return new HudElement(id) {
+            @Override
+            public boolean enabled() {
+                return base.enabled();
+            }
+
+            @Override
+            public int width(MinecraftClient mc) {
+                return base.width(mc);
+            }
+
+            @Override
+            public int height(MinecraftClient mc) {
+                return base.height(mc);
+            }
+
+            @Override
+            public void draw(DrawContext ctx, MinecraftClient mc, int x, int y) {
+                base.draw(ctx, mc, x, y);
+            }
+
+            @Override
+            protected int defaultX(MinecraftClient mc, int screenWidth) {
+                return screenWidth - boxWidth(mc) - 6;
+            }
+
+            @Override
+            protected int defaultY(MinecraftClient mc, int screenHeight) {
+                return defaultY;
+            }
+        };
+    }
+
+    private static final class Effects extends HudElement {
+        Effects() {
+            super("effects");
+        }
+
+        private static List<String> lines(MinecraftClient mc) {
+            List<String> lines = new ArrayList<>();
+            if (mc.player != null) {
+                for (StatusEffectInstance effect : mc.player.getStatusEffects()) {
+                    int level = effect.getAmplifier() + 1;
+                    int seconds = effect.getDuration() / 20;
+                    String time = effect.isInfinite() ? "inf"
+                            : String.format("%d:%02d", seconds / 60, seconds % 60);
+                    lines.add(effect.getEffectType().value().getName().getString()
+                            + (level > 1 ? " " + level : "") + "  " + time);
+                }
+            }
+            if (lines.isEmpty() && mc.currentScreen instanceof HudEditorScreen) lines.add("Effects  0:00");
+            return lines;
+        }
+
+        @Override
+        public boolean enabled() {
+            return RSClient.config.effectsHud;
+        }
+
+        @Override
+        public int width(MinecraftClient mc) {
+            return lines(mc).stream().mapToInt(l -> mc.textRenderer.getWidth(l)).max().orElse(60) + 12;
+        }
+
+        @Override
+        public int height(MinecraftClient mc) {
+            return Math.max(1, lines(mc).size()) * 15;
+        }
+
+        @Override
+        public void draw(DrawContext ctx, MinecraftClient mc, int x, int y) {
+            int row = y;
+            int w = width(mc);
+            for (String line : lines(mc)) {
+                ctx.fill(x, row, x + w, row + 14, Theme.PANEL);
+                ctx.drawTextWithShadow(mc.textRenderer, line, x + 6, row + 3, Theme.TEXT);
+                row += 15;
+            }
+        }
+
+        @Override
+        protected int defaultX(MinecraftClient mc, int screenWidth) {
+            return screenWidth - boxWidth(mc) - 6;
+        }
+
+        @Override
+        protected int defaultY(MinecraftClient mc, int screenHeight) {
+            return screenHeight / 2 + 40;
+        }
+    }
+
+    private static final class ArmorAlert extends HudElement {
+        private static final String TEXT = "Armor about to break!";
+
+        ArmorAlert() {
+            super("alert");
+        }
+
+        @Override
+        public boolean enabled() {
+            return RSClient.config.armorAlert;
+        }
+
+        @Override
+        public int width(MinecraftClient mc) {
+            return mc.textRenderer.getWidth(TEXT) + 32;
+        }
+
+        @Override
+        public int height(MinecraftClient mc) {
+            return 20;
+        }
+
+        @Override
+        public void draw(DrawContext ctx, MinecraftClient mc, int x, int y) {
+            ItemStack worst = mc.player == null ? null : ArmorCheck.lowest(mc.player);
+            if (worst == null && !(mc.currentScreen instanceof HudEditorScreen)) return;
+            ctx.fill(x, y, x + width(mc), y + 20, 0xE0401818);
+            if (worst != null) ctx.drawItem(worst, x + 3, y + 2);
+            ctx.drawTextWithShadow(mc.textRenderer, TEXT, x + 25, y + 6, 0xFFFFD0D0);
+        }
+
+        @Override
+        protected int defaultX(MinecraftClient mc, int screenWidth) {
+            return (screenWidth - boxWidth(mc)) / 2;
+        }
+
+        @Override
+        protected int defaultY(MinecraftClient mc, int screenHeight) {
+            return screenHeight - 82;
+        }
     }
 
     private static final class Keystrokes extends HudElement {
