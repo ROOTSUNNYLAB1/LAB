@@ -24,6 +24,8 @@ import java.util.function.Function;
 public final class Hud {
     private Hud() {}
 
+    private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("hh:mm a");
+
     public static final List<HudElement> ELEMENTS = List.of(
             chip("fps", () -> RSClient.config.fpsHud, 6, mc -> mc.getCurrentFps() + " FPS"),
             chip("cps", () -> RSClient.config.cpsHud, 24, mc -> Cps.LEFT.get() + " | " + Cps.RIGHT.get() + " CPS"),
@@ -38,7 +40,6 @@ public final class Hud {
             new Effects(),
             new ArmorAlert());
 
-    private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("hh:mm a");
 
     private static String ram() {
         Runtime rt = Runtime.getRuntime();
