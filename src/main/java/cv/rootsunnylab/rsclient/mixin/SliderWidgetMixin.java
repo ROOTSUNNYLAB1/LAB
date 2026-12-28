@@ -25,7 +25,7 @@ public abstract class SliderWidgetMixin extends ClickableWidget {
     private void rsclient$style(DrawContext ctx, int mouseX, int mouseY, float delta, CallbackInfo ci) {
         if (!RSClient.config.customMenus) return;
         var font = MinecraftClient.getInstance().textRenderer;
-        Theme.button(ctx, getX(), getY(), getWidth(), getHeight(), active, isSelected());
+        Theme.button(ctx, getX(), getY(), getWidth(), getHeight(), active, isSelected() ? 1f : 0f);
         int knob = getX() + 2 + (int) (value * (getWidth() - 8));
         Theme.rounded(ctx, knob, getY() + 2, 4, getHeight() - 4, 2, Theme.ACCENT);
         ctx.drawCenteredTextWithShadow(font, getMessage(), getX() + getWidth() / 2,

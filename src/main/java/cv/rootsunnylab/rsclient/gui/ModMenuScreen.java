@@ -1,10 +1,12 @@
 package cv.rootsunnylab.rsclient.gui;
 
+import cv.rootsunnylab.rsclient.Config;
 import cv.rootsunnylab.rsclient.RSClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.text.Text;
+import net.minecraft.util.Util;
 
 import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
@@ -12,59 +14,85 @@ import java.util.function.Consumer;
 public class ModMenuScreen extends Screen {
     private record Module(String name, BooleanSupplier get, Consumer<Boolean> set) {}
 
+    private static final String[] HEADINGS = {"HUD", "UTILITY", "PERFORMANCE"};
+
     private final Screen parent;
+    private final long openedAt = Util.getMeasuringTimeMs();
 
     public ModMenuScreen(Screen parent) {
         super(Text.literal("RS Menu"));
         this.parent = parent;
     }
 
-    private Module[] modules() {
-        var c = RSClient.config;
-        return new Module[]{
-                new Module("FPS", () -> c.fpsHud, v -> c.fpsHud = v),
-                new Module("Coordinates", () -> c.coordsHud, v -> c.coordsHud = v),
-                new Module("Ping", () -> c.pingHud, v -> c.pingHud = v),
-                new Module("Keystrokes", () -> c.keystrokes, v -> c.keystrokes = v),
-                new Module("Armor HUD", () -> c.armorHud, v -> c.armorHud = v),
-                new Module("Auto Sprint", () -> c.toggleSprint, v -> c.toggleSprint = v),
-                new Module("Fullbright", () -> c.fullbright, v -> c.fullbright = v),
-                new Module("Custom Menus", () -> c.customMenus, v -> c.customMenus = v),
-                new Module("Idle FPS Limit", () -> c.unfocusedLimit, v -> c.unfocusedLimit = v),
-                new Module("Entity Culling", () -> c.entityCulling, v -> c.entityCulling = v),
-                new Module("Fewer Particles", () -> c.fewerParticles, v -> c.fewerParticles = v),
-                new Module("No Weather", () -> c.noWeather, v -> c.noWeather = v),
+    private Module[][] columns() {
+        Config c = RSClient.config;
+        return new Module[][]{
+                {
+                        new Module("FPS", () -> c.fpsHud, v -> c.fpsHud = v),
+                        new Module("Coords", () -> c.coordsHud, v -> c.coordsHud = v),
+                        new Module("Ping", () -> c.pingHud, v -> c.pingHud = v),
+                        new Module("Keys", () -> c.keystrokes, v -> c.keystrokes = v),
+                        new Module("Armor", () -> c.armorHud, v -> c.armorHud = v),
+                },
+                {
+                        new Module("Sprint", () -> c.toggleSprint, v -> c.toggleSprint = v),
+                        new Module("Bright", () -> c.fullbright, v -> c.fullbright = v),
+                        new Module("RS Menus", () -> c.customMenus, v -> c.customMenus = v),
+                },
+                {
+                        new Module("Idle cap", () -> c.unfocusedLimit, v -> c.unfocusedLimit = v),
+                        new Module("Culling", () -> c.entityCulling, v -> c.entityCulling = v),
+                        new Module("Low FX", () -> c.fewerParticles, v -> c.fewerParticles = v),
+                        new Module("No rain", () -> c.noWeather, v -> c.noWeather = v),
+                },
         };
+    }
+
+    private int panelWidth() {
+        return Math.min(372, width - 12);
+    }
+
+    private int top() {
+        return Math.max(6, height / 2 - 100);
     }
 
     @Override
     protected void init() {
-        Module[] mods = modules();
-        int startX = width / 2 - 154;
-        int startY = Math.max(34, height / 2 - 82);
-        for (int i = 0; i < mods.length; i++) {
-            Module m = mods[i];
-            addDrawableChild(ButtonWidget.builder(label(m), b -> {
-                m.set().accept(!m.get().getAsBoolean());
-                RSClient.config.save();
-                b.setMessage(label(m));
-            }).dimensions(startX + (i % 2) * 158, startY + (i / 2) * 24, 150, 20).build());
+        Module[][] cols = columns();
+        int left = (width - panelWidth()) / 2;
+        int colWidth = (panelWidth() - 24) / 3;
+        for (int col = 0; col < cols.length; col++) {
+            for (int row = 0; row < cols[col].length; row++) {
+                Module m = cols[col][row];
+                addDrawableChild(new ToggleButton(left + 6 + col * (colWidth + 6), top() + 44 + row * 23,
+                        colWidth, 20, m.name(), m.get(), () -> {
+                    m.set().accept(!m.get().getAsBoolean());
+                    RSClient.config.save();
+                }));
+            }
         }
         addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> close())
-                .dimensions(width / 2 - 75, startY + 150, 150, 20).build());
-    }
-
-    private static Text label(Module m) {
-        return Text.literal(m.name() + ": " + (m.get().getAsBoolean() ? "ON" : "OFF"));
+                .dimensions(width / 2 - 60, top() + 170, 120, 20).build());
     }
 
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
+        float in = Anim.intro(openedAt, 0, 250);
         if (client.world == null) Theme.background(ctx, width, height);
-        else ctx.fill(0, 0, width, height, 0x80000000);
-        int top = Math.max(34, height / 2 - 82);
-        Theme.rounded(ctx, width / 2 - 166, top - 26, 332, 204, 10, Theme.PANEL);
-        ctx.drawCenteredTextWithShadow(textRenderer, "RS CLIENT", width / 2, top - 17, Theme.ACCENT);
+        else ctx.fill(0, 0, width, height, Anim.fade(0x90000000, in));
+
+        int w = panelWidth();
+        int left = (width - w) / 2;
+        int grow = Math.round(in * w / 2f);
+        ctx.fill(width / 2 - grow, top(), width / 2 + grow, top() + 196, Theme.PANEL);
+        ctx.fill(width / 2 - grow, top(), width / 2 + grow, top() + 2, Theme.ACCENT);
+
+        ctx.drawCenteredTextWithShadow(textRenderer, "RS CLIENT", width / 2, top() + 10, Theme.TEXT);
+        int colWidth = (w - 24) / 3;
+        for (int col = 0; col < HEADINGS.length; col++) {
+            ctx.drawTextWithShadow(textRenderer, HEADINGS[col], left + 6 + col * (colWidth + 6),
+                    top() + 30, Theme.MUTED);
+        }
     }
 
     @Override
