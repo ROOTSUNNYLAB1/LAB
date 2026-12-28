@@ -1,6 +1,7 @@
 package cv.rootsunnylab.rsclient.hud;
 
 import cv.rootsunnylab.rsclient.RSClient;
+import cv.rootsunnylab.rsclient.gui.Anim;
 import cv.rootsunnylab.rsclient.gui.HudEditorScreen;
 import cv.rootsunnylab.rsclient.gui.Theme;
 import net.minecraft.client.MinecraftClient;
@@ -9,7 +10,9 @@ import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.item.ItemStack;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
@@ -84,6 +87,8 @@ public final class Hud {
     }
 
     private static final class Keystrokes extends HudElement {
+        private static final Map<String, Anim.Smooth> PRESS = new HashMap<>();
+
         Keystrokes() {
             super("keys");
         }
@@ -116,9 +121,11 @@ public final class Hud {
         private static void key(DrawContext ctx, MinecraftClient mc, KeyBinding bind, String label,
                                 int x, int y, int w) {
             boolean down = bind.isPressed();
-            ctx.fill(x, y, x + w, y + 18, down ? Theme.ACCENT : Theme.PANEL);
+            float press = PRESS.computeIfAbsent(label, k -> new Anim.Smooth()).to(down ? 1f : 0f);
+            ctx.fill(x, y, x + w, y + 18, Theme.PANEL);
+            ctx.fill(x, y, x + w, y + 18, Anim.fade(Theme.ACCENT, press));
             ctx.drawText(mc.textRenderer, label, x + (w - mc.textRenderer.getWidth(label)) / 2, y + 5,
-                    down ? 0xFF000000 : Theme.TEXT, false);
+                    press > 0.5f ? 0xFF000000 : Theme.TEXT, false);
         }
 
         @Override

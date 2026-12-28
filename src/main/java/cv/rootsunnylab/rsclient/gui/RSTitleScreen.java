@@ -106,6 +106,23 @@ public class RSTitleScreen extends Screen {
         rotation.rsclient$setYaw(swayYaw);
     }
 
+    private void drawLogo(DrawContext ctx) {
+        String logo = "RS CLIENT";
+        int x = 0;
+        for (int i = 0; i < logo.length(); i++) {
+            String letter = String.valueOf(logo.charAt(i));
+            float in = Anim.intro(openedAt, 100 + i * 45, 350);
+            if (in > 0.05f) {
+                ctx.getMatrices().push();
+                ctx.getMatrices().translate(14 + x * 2, 18 + (1f - in) * 12, 0);
+                ctx.getMatrices().scale(2f, 2f, 1f);
+                ctx.drawTextWithShadow(textRenderer, letter, 0, 0, Anim.fade(Theme.TEXT, in));
+                ctx.getMatrices().pop();
+            }
+            x += textRenderer.getWidth(letter);
+        }
+    }
+
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
         Theme.background(ctx, width, height);
@@ -115,15 +132,7 @@ public class RSTitleScreen extends Screen {
         ctx.fill(edge, 0, edge + 1, height, Theme.BORDER);
 
         float title = Anim.intro(openedAt, 100, 450);
-        if (title > 0.05f) {
-            ctx.getMatrices().push();
-            ctx.getMatrices().translate(14, 18 - (1f - title) * 14, 0);
-            ctx.getMatrices().scale(2f, 2f, 1f);
-            ctx.drawTextWithShadow(textRenderer, "RS", 0, 0, Anim.fade(Theme.ACCENT, title));
-            ctx.drawTextWithShadow(textRenderer, " CLIENT", textRenderer.getWidth("RS"), 0,
-                    Anim.fade(Theme.TEXT, title));
-            ctx.getMatrices().pop();
-        }
+        drawLogo(ctx);
         ctx.fill(14, 40, 14 + Math.round(36 * Anim.intro(openedAt, 300, 500)), 42, Theme.ACCENT);
         if (title > 0.05f) {
             ctx.drawTextWithShadow(textRenderer, "Minecraft 1.21.1", 14, height - 14,

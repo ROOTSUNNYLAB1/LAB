@@ -66,7 +66,7 @@ public class ModMenuScreen extends Screen {
             for (int row = 0; row < cols[col].length; row++) {
                 Module m = cols[col][row];
                 addDrawableChild(new ToggleButton(left + 6 + col * (colWidth + 6), top() + 44 + row * 23,
-                        colWidth, 20, m.name(), m.get(), () -> {
+                        colWidth, 20, m.name(), 60 + row * 35 + col * 60, m.get(), () -> {
                     m.set().accept(!m.get().getAsBoolean());
                     RSClient.config.save();
                 }));

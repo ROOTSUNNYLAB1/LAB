@@ -1,6 +1,7 @@
 package cv.rootsunnylab.rsclient;
 
 import cv.rootsunnylab.rsclient.gui.ModMenuScreen;
+import cv.rootsunnylab.rsclient.gui.Transitions;
 import cv.rootsunnylab.rsclient.hud.Hud;
 import cv.rootsunnylab.rsclient.mixin.SimpleOptionAccessor;
 import net.fabricmc.api.ClientModInitializer;
@@ -27,6 +28,7 @@ public class RSClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         config = Config.load();
+        Transitions.register();
         menuKey = key("menu", GLFW.GLFW_KEY_RIGHT_SHIFT);
         zoomKey = key("zoom", GLFW.GLFW_KEY_C);
         fullbrightKey = key("fullbright", GLFW.GLFW_KEY_G);
