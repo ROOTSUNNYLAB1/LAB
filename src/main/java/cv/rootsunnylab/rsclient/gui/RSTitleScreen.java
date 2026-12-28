@@ -79,7 +79,7 @@ public class RSTitleScreen extends Screen {
     @Override
     public void filesDragged(List<Path> paths) {
         for (Path path : paths) {
-            if (LocalSkin.importFrom(path)) return;
+            if (LocalSkin.importFrom(path) || Wallpaper.importFrom(path)) return;
         }
     }
 

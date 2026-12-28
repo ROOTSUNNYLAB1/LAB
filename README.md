@@ -19,6 +19,9 @@ Actions tab -> `build` -> finish hone par `rs-client-jar` download karo.
 
 Note: kuch servers Fullbright allow nahi karte, rules check kar lo.
 
+## Wallpaper
+Home screen pe koi bhi bada PNG (320x180 ya zyada) drag-drop karo. Wapas default ke liye `config/rsclient-wallpaper.png` delete karo.
+
 ## Offline skin
 Home screen pe 64x64 skin PNG drag-drop karo. Ye `config/rsclient-skin.png` me save hota hai (hatane ke liye delete karo).
 Ye skin sirf tumhe dikhta hai.

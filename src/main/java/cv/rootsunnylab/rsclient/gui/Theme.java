@@ -30,17 +30,10 @@ public final class Theme {
         }
     }
 
-    /** Black night with faint twinkling stars. */
+    /** Wallpaper with a shooting star on top. */
     public static void background(DrawContext ctx, int width, int height) {
         ctx.fill(0, 0, width, height, 0xFF000000);
-        double t = (System.currentTimeMillis() % 600_000L) / 900.0;
-        for (int i = 0; i < 70; i++) {
-            int drift = (int) (System.currentTimeMillis() / (i % 3 == 0 ? 180 : 420) % 1_000_000);
-            int x = Math.floorMod(i * 7919 + drift, Math.max(1, width));
-            int y = Math.floorMod(i * 4447, Math.max(1, height));
-            int a = 25 + (int) (65 * (0.5 + 0.5 * Math.sin(t + i)));
-            ctx.fill(x, y, x + 1, y + 1, (a << 24) | 0xFFFFFF);
-        }
+        Wallpaper.draw(ctx, width, height);
         shootingStar(ctx, width, height);
     }
 
