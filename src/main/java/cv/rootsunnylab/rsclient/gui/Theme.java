@@ -15,7 +15,12 @@ public final class Theme {
 
     private Theme() {}
 
+    /** Panels and buttons have sharp square corners; the radius argument is ignored. */
     public static void rounded(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
+        ctx.fill(x, y, x + w, y + h, color);
+    }
+
+    private static void circle(DrawContext ctx, int x, int y, int w, int h, int r, int color) {
         r = Math.max(0, Math.min(r, Math.min(w, h) / 2));
         ctx.fill(x, y + r, x + w, y + h - r, color);
         for (int i = 0; i < r; i++) {
@@ -47,8 +52,8 @@ public final class Theme {
         }
         int mx = (int) (width * 0.86);
         int my = (int) (height * 0.12);
-        rounded(ctx, mx - 6, my - 6, 34, 34, 17, 0x18F3D9B8);
-        rounded(ctx, mx, my, 22, 22, 11, 0xFFF0DCC0);
+        circle(ctx, mx - 6, my - 6, 34, 34, 17, 0x18F3D9B8);
+        circle(ctx, mx, my, 22, 22, 11, 0xFFF0DCC0);
     }
 
     private static void hills(DrawContext ctx, int width, int height, double base, int amp,

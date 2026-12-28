@@ -1,12 +1,18 @@
 package cv.rootsunnylab.rsclient.gui;
 
+import cv.rootsunnylab.rsclient.LocalSkin;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
 import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.client.gui.widget.PlayerSkinWidget;
+import net.minecraft.client.util.SkinTextures;
 import net.minecraft.text.Text;
+
+import java.nio.file.Path;
+import java.util.List;
+import java.util.function.Supplier;
 
 /** Menu in a left sidebar, player's skin on the right (drag to rotate). */
 public class RSTitleScreen extends Screen {
@@ -28,10 +34,20 @@ public class RSTitleScreen extends Screen {
 
         int skinH = Math.min(220, (int) (height * 0.66));
         int skinW = skinH * 2 / 3;
-        PlayerSkinWidget skin = new PlayerSkinWidget(skinW, skinH, client.getEntityModelLoader(),
-                client.getSkinProvider().getSkinTexturesSupplier(client.getGameProfile()));
+        Supplier<SkinTextures> account = client.getSkinProvider().getSkinTexturesSupplier(client.getGameProfile());
+        PlayerSkinWidget skin = new PlayerSkinWidget(skinW, skinH, client.getEntityModelLoader(), () -> {
+            SkinTextures local = LocalSkin.textures();
+            return local != null ? local : account.get();
+        });
         skin.setPosition(skinCenter() - skinW / 2, (height - skinH) / 2);
         addDrawableChild(skin);
+    }
+
+    @Override
+    public void filesDragged(List<Path> paths) {
+        for (Path path : paths) {
+            if (LocalSkin.importFrom(path)) return;
+        }
     }
 
     private int skinCenter() {
@@ -68,6 +84,9 @@ public class RSTitleScreen extends Screen {
         int top = Math.max(6, (height - skinH) / 2 - 20);
         Theme.rounded(ctx, cx - tw / 2 - 8, top, tw + 16, 16, 6, Theme.PANEL);
         ctx.drawCenteredTextWithShadow(textRenderer, user, cx, top + 4, Theme.TEXT);
+
+        ctx.drawCenteredTextWithShadow(textRenderer, "Drop a 64x64 skin PNG here", cx,
+                Math.min(height - 28, feet + 10), Theme.MUTED);
 
         String note = "Not affiliated with Mojang";
         ctx.drawTextWithShadow(textRenderer, note, width - textRenderer.getWidth(note) - 6, height - 14, Theme.MUTED);

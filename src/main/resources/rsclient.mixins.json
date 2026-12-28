@@ -5,7 +5,7 @@
   "client": [
     "MinecraftClientMixin", "ScreenMixin", "PressableWidgetMixin", "SliderWidgetMixin",
     "EntryListWidgetMixin", "GameRendererMixin", "SimpleOptionAccessor",
-    "EntityRenderDispatcherMixin", "ParticleManagerMixin", "WorldRendererMixin"
+    "EntityRenderDispatcherMixin", "ParticleManagerMixin", "WorldRendererMixin", "PlayerSkinMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

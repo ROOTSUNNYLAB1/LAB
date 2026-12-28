@@ -15,3 +15,7 @@ Actions tab -> `build` -> finish hone par `rs-client-jar` download karo.
 - G: Fullbright
 
 Note: kuch servers Fullbright allow nahi karte, rules check kar lo.
+
+## Offline skin
+Home screen pe 64x64 skin PNG drag-drop karo. Ye `config/rsclient-skin.png` me save hota hai (hatane ke liye delete karo).
+Ye skin sirf tumhe dikhta hai.
