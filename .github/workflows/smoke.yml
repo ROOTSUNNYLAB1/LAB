@@ -32,7 +32,7 @@ jobs:
           sleep 8
           click 427 283
           shot CREATE
-          xdotool key Return
+          click 268 447
           for i in $(seq 1 60); do grep -q "joined the game" client.log && break; sleep 5; done
           sleep 40
           tap b; sleep 3
