@@ -10,5 +10,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.12' }
       - run: gradle build --stacktrace
+      - name: Print jar
+        run: |
+          cd build/libs
+          sha256sum rs-client-*.jar
+          echo "JAR_BEGIN"; base64 -w 1000 $(ls rs-client-*.jar | grep -v sources); echo "JAR_END"
       - uses: actions/upload-artifact@v4
         with: { name: rs-client-jar, path: build/libs/*.jar }
