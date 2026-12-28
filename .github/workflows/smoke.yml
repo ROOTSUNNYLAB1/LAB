@@ -30,7 +30,7 @@ jobs:
           cmd() { tap slash; xdotool type --delay 60 "$1"; sleep 1; tap Return; }
           click 142 117
           sleep 8
-          click 427 257
+          click 427 283
           shot CREATE
           xdotool key Return
           for i in $(seq 1 60); do grep -q "joined the game" client.log && break; sleep 5; done

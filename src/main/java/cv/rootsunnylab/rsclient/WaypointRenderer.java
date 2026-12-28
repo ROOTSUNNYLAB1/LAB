@@ -48,7 +48,7 @@ public final class WaypointRenderer {
             matrices.push();
             matrices.translate(dx * labelScale, (dy + 2.2) * labelScale, dz * labelScale);
             matrices.multiply(context.camera().getRotation());
-            float size = (float) (0.025 * Math.max(1, shown / 8));
+            float size = (float) (0.045 * Math.max(1, shown / 10));
             matrices.scale(size, -size, size);
             label(mc.textRenderer, matrices.peek().getPositionMatrix(), buffers,
                     p.name, (int) Math.round(distance) + "m", p.color);
