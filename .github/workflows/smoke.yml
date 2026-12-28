@@ -23,28 +23,25 @@ jobs:
           Xvfb :99 -screen 0 854x480x24 &
           export DISPLAY=:99
           gradle runClient -PwithModMenu > client.log 2>&1 &
-          for i in $(seq 1 90); do grep -q "Created:.*textures/atlas/gui" client.log && break; sleep 5; done
-          sleep 30
           shot() { import -window root -resize 640x -quality 60 $1.jpg; echo "$1_BEGIN"; base64 -w 1000 $1.jpg; echo "$1_END"; }
           click() { xdotool mousemove $1 $2 sleep 1 mousedown 1 sleep 0.3 mouseup 1; sleep 1; }
           tap() { xdotool keydown $1 sleep 0.3 keyup $1; sleep 1; }
           cmd() { tap slash; xdotool type --delay 60 "$1"; sleep 1; tap Return; }
+          for i in $(seq 1 180); do grep -q "Reloading ResourceManager" client.log && break; sleep 1; done
+          sleep 3
+          shot SPLASH
+          for i in $(seq 1 90); do grep -q "Created:.*textures/atlas/gui" client.log && break; sleep 5; done
+          sleep 30
+          shot HOME
           click 142 117
           sleep 8
           click 427 283
-          shot CREATE
           click 268 447
           for i in $(seq 1 60); do grep -q "joined the game" client.log && break; sleep 5; done
           sleep 40
-          tap b; sleep 3
-          click 527 76
-          shot LIST
-          tap Escape
-          xdotool keydown s sleep 2.5 keyup s; sleep 4
-          shot BEAM
           cmd "effect give @s speed 300 1"
           cmd "item replace entity @s armor.head with iron_helmet[damage=160]"
-          sleep 6
+          sleep 8
           shot HUD
           cmd "kill"
           sleep 5
@@ -53,7 +50,10 @@ jobs:
           tap b; sleep 3
           shot DEATH
           tap Escape
-          tap Shift_R; sleep 3
-          shot RSMENU
+          tap Escape; sleep 3
+          shot PAUSE
+          click 142 425
+          sleep 20
+          shot AFTER
           grep -nE "ERROR|Exception|Mixin apply|InvalidInjection|rsclient" client.log | head -60 || true
           ! grep -qE "Mixin apply failed|InvalidInjectionException|MixinApplyError|Crash Report" client.log

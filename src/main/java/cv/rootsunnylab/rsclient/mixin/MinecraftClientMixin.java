@@ -1,8 +1,10 @@
 package cv.rootsunnylab.rsclient.mixin;
 
 import cv.rootsunnylab.rsclient.RSClient;
+import cv.rootsunnylab.rsclient.gui.RSPauseScreen;
 import cv.rootsunnylab.rsclient.gui.RSTitleScreen;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.GameMenuScreen;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.screen.TitleScreen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,6 +20,10 @@ public abstract class MinecraftClientMixin {
         MinecraftClient mc = (MinecraftClient) (Object) this;
         if (RSClient.config == null || !RSClient.config.customMenus) return screen;
         if (screen instanceof TitleScreen || (screen == null && mc.world == null)) return new RSTitleScreen();
+        // F3+Esc pauses without a menu, so that one is left alone
+        if (screen instanceof GameMenuScreen && ((GameMenuScreenAccessor) screen).rsclient$showMenu()) {
+            return new RSPauseScreen();
+        }
         return screen;
     }
 

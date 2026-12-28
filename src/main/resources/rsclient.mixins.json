@@ -5,7 +5,7 @@
   "client": [
     "MinecraftClientMixin", "ScreenMixin", "PressableWidgetMixin", "SliderWidgetMixin",
     "EntryListWidgetMixin", "GameRendererMixin", "SimpleOptionAccessor",
-    "EntityRenderDispatcherMixin", "ParticleManagerMixin", "WorldRendererMixin", "PlayerSkinMixin", "PlayerSkinWidgetAccessor", "MouseMixin", "InGameHudMixin", "EntityLookMixin", "CameraMixin"
+    "EntityRenderDispatcherMixin", "ParticleManagerMixin", "WorldRendererMixin", "PlayerSkinMixin", "PlayerSkinWidgetAccessor", "MouseMixin", "InGameHudMixin", "EntityLookMixin", "CameraMixin", "GameMenuScreenAccessor", "SplashOverlayMixin"
   ],
   "injectors": { "defaultRequire": 1 }
 }

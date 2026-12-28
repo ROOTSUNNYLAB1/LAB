@@ -1,7 +1,6 @@
 package cv.rootsunnylab.rsclient.gui;
 
 import cv.rootsunnylab.rsclient.LocalSkin;
-import cv.rootsunnylab.rsclient.RSClient;
 import cv.rootsunnylab.rsclient.mixin.PlayerSkinWidgetAccessor;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
@@ -10,7 +9,6 @@ import net.minecraft.client.gui.screen.option.OptionsScreen;
 import net.minecraft.client.gui.screen.world.SelectWorldScreen;
 import net.minecraft.client.gui.widget.PlayerSkinWidget;
 import net.minecraft.client.util.SkinTextures;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.text.Text;
 import net.minecraft.util.Util;
 
@@ -40,12 +38,12 @@ public class RSTitleScreen extends Screen {
     @Override
     protected void init() {
         side = Math.max(120, Math.min(190, width / 3));
-        boolean modMenu = FabricLoader.getInstance().isModLoaded("modmenu");
+        boolean modMenu = ModMenuLink.present();
         int y = Math.max(48, height / 2 - (modMenu ? 74 : 62));
         add("Singleplayer", y, 80, () -> client.setScreen(new SelectWorldScreen(this)));
         add("Multiplayer", y += 24, 130, () -> client.setScreen(new MultiplayerScreen(this)));
         add("RS Menu", y += 24, 180, () -> client.setScreen(new ModMenuScreen(this)));
-        if (modMenu) add("Mods", y += 24, 230, this::openModMenu);
+        if (modMenu) add("Mods", y += 24, 230, () -> ModMenuLink.open(this));
         add("Options", y += 24, 280, () -> client.setScreen(new OptionsScreen(this, client.options)));
         add("Quit Game", y + 31, 330, () -> client.scheduleStop());
 
@@ -64,16 +62,6 @@ public class RSTitleScreen extends Screen {
 
     private void add(String label, int y, int delay, Runnable action) {
         addDrawableChild(new SidebarButton(14, y, side - 28, 21, label, delay, () -> openedAt, action));
-    }
-
-    /** Mod Menu is optional, so it is called by reflection. */
-    private void openModMenu() {
-        try {
-            Class<?> api = Class.forName("com.terraformersmc.modmenu.api.ModMenuApi");
-            client.setScreen((Screen) api.getMethod("createModsScreen", Screen.class).invoke(null, this));
-        } catch (ReflectiveOperationException e) {
-            RSClient.LOG.warn("Could not open Mod Menu", e);
-        }
     }
 
     @Override
