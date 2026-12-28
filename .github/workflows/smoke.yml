@@ -12,7 +12,7 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.12' }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri imagemagick
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri imagemagick xdotool
       - name: Boot client
         run: |
           mkdir -p run
@@ -25,6 +25,10 @@ jobs:
           for i in $(seq 1 90); do grep -q "Created:.*textures/atlas/gui" client.log && break; sleep 5; done
           sleep 30
           import -window root -resize 640x -quality 60 shot.jpg
+          xdotool mousemove 143 235 sleep 1 mousedown 1 sleep 0.3 mouseup 1
+          sleep 5
+          import -window root -resize 640x -quality 60 menu.jpg
+          echo "MENU_BEGIN"; base64 -w 1000 menu.jpg; echo "MENU_END"
           grep -nE "ERROR|Exception|Mixin apply|InvalidInjection|rsclient" client.log | head -60 || true
           echo "SHOT_BEGIN"; base64 -w 1000 shot.jpg; echo "SHOT_END"
           ! grep -qE "Mixin apply failed|InvalidInjectionException|MixinApplyError|Crash Report" client.log
