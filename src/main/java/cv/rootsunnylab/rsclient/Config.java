@@ -36,7 +36,8 @@ public class Config {
     public boolean discordTimer = true;
     /** Optional own line, shown in place of the second status line. */
     public String discordMessage = "";
-    public String discordAppId = "";
+    public static final String DEFAULT_APP_ID = "1587495963881242736";
+    public String discordAppId = DEFAULT_APP_ID;
     public boolean waypoints = true;
     public boolean deathPoint = true;
     public boolean freelook = false;
@@ -93,7 +94,7 @@ public class Config {
                     if (c.layouts == null) c.layouts = new HashMap<>();
                     c.hudScales.values().removeIf(v -> v == null);
                     c.profile = Math.floorMod(c.profile, PROFILES.length);
-                    if (c.discordAppId == null) c.discordAppId = "";
+                    if (c.discordAppId == null || c.discordAppId.isBlank()) c.discordAppId = DEFAULT_APP_ID;
                     if (c.discordMessage == null) c.discordMessage = "";
                     return c;
                 }
