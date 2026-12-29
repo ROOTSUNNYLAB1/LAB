@@ -9,6 +9,9 @@ import net.minecraft.client.gui.widget.ButtonWidget;
 import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
 
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+
 public class DiscordScreen extends Screen {
     private final Screen parent;
 
@@ -17,46 +20,67 @@ public class DiscordScreen extends Screen {
         this.parent = parent;
     }
 
+    private int top() {
+        return Math.max(2, height / 2 - 119);
+    }
+
     @Override
     protected void init() {
         Config c = RSClient.config;
-        int x = width / 2 - 100;
-        int y = height / 2 - 56;
-        addDrawableChild(new ToggleButton(x, y, 200, 20, "Rich Presence", 0, () -> c.discordRpc, () -> {
-            c.discordRpc = !c.discordRpc;
-            c.save();
-        }));
-        addDrawableChild(new ToggleButton(x, y + 23, 200, 20, "Show server IP", 40, () -> c.discordShowServer, () -> {
-            c.discordShowServer = !c.discordShowServer;
-            c.save();
-        }));
-        TextFieldWidget id = new TextFieldWidget(textRenderer, x, y + 62, 200, 20, Text.literal("Application ID"));
-        id.setMaxLength(20);
-        id.setPlaceholder(Text.literal("Paste Application ID"));
-        id.setText(c.discordAppId);
-        id.setChangedListener(text -> {
-            c.discordAppId = text.trim();
-            c.save();
-        });
-        addDrawableChild(id);
+        int x = width / 2 - 154;
+        int y = top() + 22;
+        toggle("Rich Presence", x, y, 0, () -> c.discordRpc, () -> c.discordRpc = !c.discordRpc);
+        toggle("Activity", x + 156, y, 30, () -> c.discordActivity, () -> c.discordActivity = !c.discordActivity);
+        toggle("Dimension", x, y + 23, 60, () -> c.discordDimension, () -> c.discordDimension = !c.discordDimension);
+        toggle("Players online", x + 156, y + 23, 90, () -> c.discordPlayers, () -> c.discordPlayers = !c.discordPlayers);
+        toggle("Play timer", x, y + 46, 120, () -> c.discordTimer, () -> c.discordTimer = !c.discordTimer);
+
+        field(x, top() + 102, 308, 64, "Custom line (optional)", c.discordMessage, text -> c.discordMessage = text);
+        field(x, top() + 135, 308, 20, "Paste Application ID", c.discordAppId, text -> c.discordAppId = text.trim());
         addDrawableChild(ButtonWidget.builder(Text.literal("Done"), b -> close())
-                .dimensions(x + 25, y + 108, 150, 20).build());
+                .dimensions(width / 2 - 75, top() + 208, 150, 20).build());
+    }
+
+    private void toggle(String label, int x, int y, int delay, BooleanSupplier state, Runnable flip) {
+        addDrawableChild(new ToggleButton(x, y, 152, 20, label, delay, state, () -> {
+            flip.run();
+            RSClient.config.save();
+        }));
+    }
+
+    private void field(int x, int y, int w, int max, String hint, String value, Consumer<String> set) {
+        TextFieldWidget field = new TextFieldWidget(textRenderer, x, y, w, 18, Text.literal(hint));
+        field.setMaxLength(max);
+        field.setPlaceholder(Text.literal(hint));
+        field.setText(value);
+        field.setChangedListener(text -> {
+            set.accept(text);
+            RSClient.config.save();
+        });
+        addDrawableChild(field);
     }
 
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
         if (client.world == null) Theme.background(ctx, width, height);
         else ctx.fill(0, 0, width, height, 0x90000000);
-        ctx.fill(width / 2 - 112, height / 2 - 82, width / 2 + 112, height / 2 + 80, Theme.PANEL);
+        ctx.fill(width / 2 - 162, top(), width / 2 + 162, top() + 234, Theme.PANEL);
     }
 
     @Override
     public void render(DrawContext ctx, int mouseX, int mouseY, float delta) {
         super.render(ctx, mouseX, mouseY, delta);
-        int y = height / 2 - 56;
-        ctx.drawCenteredTextWithShadow(textRenderer, "DISCORD", width / 2, y - 18, Theme.TEXT);
-        ctx.drawTextWithShadow(textRenderer, "Application ID", width / 2 - 100, y + 50, Theme.MUTED);
-        ctx.drawCenteredTextWithShadow(textRenderer, Presence.status(), width / 2, y + 90, Theme.MUTED);
+        int x = width / 2 - 154;
+        ctx.drawCenteredTextWithShadow(textRenderer, "DISCORD", width / 2, top() + 8, Theme.TEXT);
+        ctx.drawTextWithShadow(textRenderer, "Custom line", x, top() + 92, Theme.MUTED);
+        ctx.drawTextWithShadow(textRenderer, "Application ID", x, top() + 125, Theme.MUTED);
+        // what your profile will show
+        ctx.fill(x, top() + 158, x + 308, top() + 192, Theme.BUTTON);
+        ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(Presence.previewDetails(), 296),
+                x + 6, top() + 164, Theme.TEXT);
+        ctx.drawTextWithShadow(textRenderer, textRenderer.trimToWidth(Presence.previewState(), 296),
+                x + 6, top() + 178, Theme.MUTED);
+        ctx.drawCenteredTextWithShadow(textRenderer, Presence.status(), width / 2, top() + 196, Theme.MUTED);
     }
 
     @Override

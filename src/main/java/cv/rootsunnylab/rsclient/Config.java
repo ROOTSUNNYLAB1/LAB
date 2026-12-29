@@ -30,7 +30,12 @@ public class Config {
     public boolean serverHud = false;
     public boolean armorAlert = true;
     public boolean discordRpc = true;
-    public boolean discordShowServer = false;
+    public boolean discordActivity = true;
+    public boolean discordDimension = true;
+    public boolean discordPlayers = true;
+    public boolean discordTimer = true;
+    /** Optional own line, shown in place of the second status line. */
+    public String discordMessage = "";
     public String discordAppId = "";
     public boolean waypoints = true;
     public boolean deathPoint = true;
@@ -89,6 +94,7 @@ public class Config {
                     c.hudScales.values().removeIf(v -> v == null);
                     c.profile = Math.floorMod(c.profile, PROFILES.length);
                     if (c.discordAppId == null) c.discordAppId = "";
+                    if (c.discordMessage == null) c.discordMessage = "";
                     return c;
                 }
             }

@@ -24,7 +24,8 @@ Note: kuch servers Fullbright allow nahi karte, rules check kar lo.
 2. General Information se **Application ID** copy karo.
 3. (Logo) Rich Presence -> Art Assets me `icon.png` ko `logo` naam se upload karo.
 4. Game me Right Shift -> Discord -> ID paste karo.
-Server IP default me nahi dikhta.
+Server IP kabhi nahi bheja jata.
+Discord ka Game Time badge Discord khud Minecraft detect karke ginta hai.
 
 ## Wallpaper
 Home screen pe koi bhi bada PNG (320x180 ya zyada) drag-drop karo. Wapas default ke liye `config/rsclient-wallpaper.png` delete karo.
