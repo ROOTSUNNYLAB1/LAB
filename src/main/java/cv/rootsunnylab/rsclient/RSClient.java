@@ -1,5 +1,6 @@
 package cv.rootsunnylab.rsclient;
 
+import cv.rootsunnylab.rsclient.discord.Presence;
 import cv.rootsunnylab.rsclient.gui.ModMenuScreen;
 import cv.rootsunnylab.rsclient.gui.Transitions;
 import cv.rootsunnylab.rsclient.gui.WaypointScreen;
@@ -58,6 +59,7 @@ public class RSClient implements ClientModInitializer {
             }
             Freelook.tick(client);
             watchPlayer(client);
+            Presence.tick(client);
             if (config.toggleSprint && client.player != null && client.options.forwardKey.isPressed()) {
                 client.player.setSprinting(!client.player.isSneaking() && !client.player.isUsingItem()
                         && !client.player.horizontalCollision

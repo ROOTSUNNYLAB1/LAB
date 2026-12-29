@@ -87,12 +87,13 @@ public class ModMenuScreen extends Screen {
         ButtonWidget waypoints = button("Waypoints", left + 208, row, 100,
                 () -> client.setScreen(new WaypointScreen(this)));
         waypoints.active = client.world != null;
-        button("Profile: " + Config.PROFILES[RSClient.config.profile], left, row + 24, 152, () -> {
+        button("Profile: " + Config.PROFILES[RSClient.config.profile], left, row + 24, 100, () -> {
             RSClient.config.nextProfile();
             RSClient.config.save();
             clearAndInit();
         });
-        button("Done", left + 156, row + 24, 152, this::close);
+        button("Discord", left + 104, row + 24, 100, () -> client.setScreen(new DiscordScreen(this)));
+        button("Done", left + 208, row + 24, 100, this::close);
     }
 
     private ButtonWidget button(String label, int x, int y, int w, Runnable action) {

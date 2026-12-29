@@ -29,6 +29,9 @@ public class Config {
     public boolean ramHud = false;
     public boolean serverHud = false;
     public boolean armorAlert = true;
+    public boolean discordRpc = true;
+    public boolean discordShowServer = false;
+    public String discordAppId = "";
     public boolean waypoints = true;
     public boolean deathPoint = true;
     public boolean freelook = false;
@@ -85,6 +88,7 @@ public class Config {
                     if (c.layouts == null) c.layouts = new HashMap<>();
                     c.hudScales.values().removeIf(v -> v == null);
                     c.profile = Math.floorMod(c.profile, PROFILES.length);
+                    if (c.discordAppId == null) c.discordAppId = "";
                     return c;
                 }
             }
