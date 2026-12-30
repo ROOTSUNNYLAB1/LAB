@@ -51,6 +51,7 @@ public class ModMenuScreen extends Screen {
                     new Module("RS Menus", () -> c.customMenus, v -> c.customMenus = v),
             };
             case 3 -> new Module[]{
+                    new Module("Locator Bar", () -> c.locatorBar, v -> c.locatorBar = v),
                     new Module("Chat Heads", () -> c.chatHeads, v -> c.chatHeads = v),
                     new Module("Chat Time", () -> c.chatTime, v -> c.chatTime = v),
                     new Module("Long Chat", () -> c.chatHistory, v -> c.chatHistory = v),

@@ -34,6 +34,7 @@ public class Config {
     public boolean discordDimension = true;
     public boolean discordPlayers = true;
     public boolean discordTimer = true;
+    public boolean locatorBar = true;
     public boolean chatHeads = true;
     public boolean chatTime = true;
     public boolean chatHistory = true;

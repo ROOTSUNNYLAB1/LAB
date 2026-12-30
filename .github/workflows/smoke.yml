@@ -37,32 +37,18 @@ jobs:
           click 268 447
           for i in $(seq 1 60); do grep -q "joined the game" client.log && break; sleep 5; done
           sleep 40
-          cmd "effect give @s fire_resistance 600 1"
-          cmd "item replace entity @s weapon.offhand with shield"
-          tap t; xdotool type --delay 60 "hello from rs client"; tap Return; sleep 2
-          shot CHAT
-          tap F2; sleep 4
-          tap t; xdotool mousemove 60 370 sleep 1 mousedown 3 sleep 0.3 mouseup 3; sleep 1
-          shot COPY
-          tap Escape
-          tap Shift_R; sleep 2
-          click 660 72
-          shot MENU
-          click 426 448
-          click 426 448
-          click 426 448
-          click 426 448
-          shot TIME
-          click 218 448
-          sleep 4
-          shot GALLERY
-          click 120 114
-          sleep 4
-          shot LARGE
-          tap Escape
+          cmd "gamemode survival"
+          cmd "kill"
+          sleep 5
+          click 427 288
+          sleep 8
+          cmd "tp @s ~ ~ ~-25 0 0"
+          sleep 6
+          cmd "xp add @s 7 levels"
           sleep 2
-          cmd "setblock ~ ~ ~ fire"
-          sleep 3
-          shot FIRE
+          shot LOCATOR1
+          cmd "tp @s ~ ~ ~ 180 0"
+          sleep 6
+          shot LOCATOR2
           grep -nE "ERROR|Exception|Mixin apply|InvalidInjection|rsclient" client.log | head -60 || true
           ! grep -qE "Mixin apply failed|InvalidInjectionException|MixinApplyError|Crash Report" client.log

@@ -46,7 +46,10 @@ public class RSClient implements ClientModInitializer {
         freelookKey = key("freelook", GLFW.GLFW_KEY_LEFT_ALT);
         WorldRenderEvents.AFTER_TRANSLUCENT.register(WaypointRenderer::render);
 
-        HudRenderCallback.EVENT.register((context, tickCounter) -> Hud.render(context));
+        HudRenderCallback.EVENT.register((context, tickCounter) -> {
+            Hud.render(context);
+            cv.rootsunnylab.rsclient.hud.LocatorBar.render(context, tickCounter.getTickDelta(false));
+        });
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (menuKey.wasPressed()) client.setScreen(new ModMenuScreen(client.currentScreen));
