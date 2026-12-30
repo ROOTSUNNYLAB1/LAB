@@ -20,12 +20,8 @@ Actions tab -> `build` -> finish hone par `rs-client-jar` download karo.
 Note: kuch servers Fullbright allow nahi karte, rules check kar lo.
 
 ## Discord Rich Presence
-1. https://discord.com/developers/applications -> New Application, naam `RS Client`.
-2. General Information se **Application ID** copy karo.
-3. (Logo) Rich Presence -> Art Assets me `icon.png` ko `logo` naam se upload karo.
-4. Game me Right Shift -> Discord -> ID paste karo.
-Server IP kabhi nahi bheja jata.
-Discord ka Game Time badge Discord khud Minecraft detect karke ginta hai.
+Discord desktop app khula ho to apne aap chalta hai. Settings: Right Shift -> Discord.
+Server IP kabhi nahi bheja jata. Game Time badge Discord khud Minecraft detect karke ginta hai.
 
 ## Wallpaper
 Home screen pe koi bhi bada PNG (320x180 ya zyada) drag-drop karo. Wapas default ke liye `config/rsclient-wallpaper.png` delete karo.

@@ -25,6 +25,7 @@ import java.util.List;
 
 /** Shows what you are doing on your Discord profile. All pipe work runs off the game thread. */
 public final class Presence {
+    private static final String APPLICATION_ID = "1587495963881242736";
     private static final long UPDATE_MS = 5000;
 
     private static volatile String applicationId = "";
@@ -54,24 +55,19 @@ public final class Presence {
         return previewState;
     }
 
-    public static boolean validId(String id) {
-        return id != null && id.matches("\\d{17,20}");
-    }
-
     /** Called every client tick: only reads game state, never touches the pipe. */
     public static void tick(MinecraftClient mc) {
         Config c = RSClient.config;
         String version = SharedConstants.getGameVersion().getName();
-        String details = details(mc) + " | " + version;
-        String state = c.discordMessage.isBlank() ? state(mc, c) : c.discordMessage.trim();
+        String details = "Playing Minecraft " + version;
+        String state = state(mc, c);
         previewDetails = details;
         previewState = state;
 
-        boolean on = c.discordRpc && validId(c.discordAppId);
-        applicationId = on ? c.discordAppId : "";
-        if (!on) {
+        applicationId = c.discordRpc ? APPLICATION_ID : "";
+        if (!c.discordRpc) {
             activity = null;
-            status = c.discordRpc ? "Add your Application ID" : "Off";
+            status = "Off";
             return;
         }
         StringBuilder json = new StringBuilder("{\"details\":").append(DiscordIpc.quote(limit(details)));
@@ -87,7 +83,7 @@ public final class Presence {
         return text.length() > 128 ? text.substring(0, 128) : text;
     }
 
-    /** First line: where you are. The server address is never included. */
+    /** Where you are. The server address is never included. */
     private static String details(MinecraftClient mc) {
         if (mc.world == null) {
             Screen screen = mc.currentScreen;
@@ -103,17 +99,18 @@ public final class Presence {
             }
             return "In the main menu";
         }
-        if (mc.getServer() != null) return mc.getServer().isRemote() ? "Hosting a LAN world" : "Playing Singleplayer";
+        if (mc.getServer() != null) return mc.getServer().isRemote() ? "Hosting a LAN world" : "Singleplayer";
         ServerInfo server = mc.getCurrentServerEntry();
-        if (server != null && server.isRealm()) return "Playing on Realms";
-        if (server != null && server.isLocal()) return "Playing on LAN";
-        return "Playing Multiplayer";
+        if (server != null && server.isRealm()) return "On Realms";
+        if (server != null && server.isLocal()) return "On LAN";
+        return "Multiplayer";
     }
 
-    /** Second line: what you are doing. */
+    /** Second line: where you are, then what you are doing. */
     private static String state(MinecraftClient mc, Config c) {
-        if (mc.world == null || mc.player == null) return "Using RS Client";
+        if (mc.world == null || mc.player == null) return details(mc);
         List<String> parts = new ArrayList<>();
+        parts.add(details(mc));
         if (c.discordActivity) parts.add(doing(mc));
         if (c.discordDimension) {
             String dimension = mc.world.getRegistryKey().getValue().getPath();
@@ -196,7 +193,7 @@ public final class Presence {
             } catch (Exception e) {
                 if (ipc != null) ipc.close();
                 ipc = null;
-                status = "Not connected (is Discord open?)";
+                status = "Discord not found";
                 RSClient.LOG.debug("Discord presence", e);
             }
             try {
