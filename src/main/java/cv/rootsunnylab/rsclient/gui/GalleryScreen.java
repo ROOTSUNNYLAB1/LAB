@@ -241,6 +241,12 @@ public class GalleryScreen extends Screen {
 
     @Override
     public void close() {
+        if (open >= 0) { // Esc on a large picture goes back to the grid first
+            open = -1;
+            confirmDelete = false;
+            clearAndInit();
+            return;
+        }
         client.setScreen(parent);
     }
 }

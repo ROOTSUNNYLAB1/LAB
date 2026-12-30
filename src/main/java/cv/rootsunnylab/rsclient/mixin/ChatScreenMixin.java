@@ -3,6 +3,7 @@ package cv.rootsunnylab.rsclient.mixin;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.hud.ChatHudLine;
 import net.minecraft.client.gui.screen.ChatScreen;
+import net.minecraft.client.toast.SystemToast;
 import net.minecraft.text.Text;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -38,7 +39,8 @@ public abstract class ChatScreenMixin {
             });
         }
         mc.keyboard.setClipboard(text.toString());
-        mc.inGameHud.setOverlayMessage(Text.literal("Message copied"), false);
+        SystemToast.show(mc.getToastManager(), SystemToast.Type.PERIODIC_NOTIFICATION,
+                Text.literal("RS Client"), Text.literal("Message copied"));
         cir.setReturnValue(true);
     }
 }
