@@ -2,6 +2,8 @@ package cv.rootsunnylab.rsclient;
 
 import cv.rootsunnylab.rsclient.discord.Presence;
 import cv.rootsunnylab.rsclient.gui.ModMenuScreen;
+import cv.rootsunnylab.rsclient.gui.MusicScreen;
+import cv.rootsunnylab.rsclient.music.MusicEngine;
 import cv.rootsunnylab.rsclient.gui.Transitions;
 import cv.rootsunnylab.rsclient.gui.WaypointScreen;
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
@@ -44,6 +46,21 @@ public class RSClient implements ClientModInitializer {
         fullbrightKey = key("fullbright", GLFW.GLFW_KEY_G);
         waypointKey = key("waypoints", GLFW.GLFW_KEY_B);
         freelookKey = key("freelook", GLFW.GLFW_KEY_LEFT_ALT);
+        KeyBinding musicKey = key("music", GLFW.GLFW_KEY_M);
+        KeyBinding playKey = key("music_play", GLFW.GLFW_KEY_BACKSLASH);
+        KeyBinding nextKey = key("music_next", GLFW.GLFW_KEY_RIGHT_BRACKET);
+        KeyBinding previousKey = key("music_previous", GLFW.GLFW_KEY_LEFT_BRACKET);
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (musicKey.wasPressed()) client.setScreen(new MusicScreen(client.currentScreen));
+            MusicEngine music = MusicEngine.peek();
+            while (playKey.wasPressed()) if (music != null) music.toggle();
+            while (nextKey.wasPressed()) if (music != null) music.next();
+            while (previousKey.wasPressed()) if (music != null) music.previous();
+            if (music != null) music.tick();
+        });
+        ClientLifecycleEvents.CLIENT_STOPPING.register(client -> {
+            if (MusicEngine.peek() != null) MusicEngine.peek().shutdown();
+        });
         WorldRenderEvents.AFTER_TRANSLUCENT.register(WaypointRenderer::render);
 
         HudRenderCallback.EVENT.register((context, tickCounter) -> {

@@ -2,6 +2,7 @@ package cv.rootsunnylab.rsclient.discord;
 
 import cv.rootsunnylab.rsclient.Config;
 import cv.rootsunnylab.rsclient.RSClient;
+import cv.rootsunnylab.rsclient.music.MusicEngine;
 import cv.rootsunnylab.rsclient.gui.CrosshairScreen;
 import cv.rootsunnylab.rsclient.gui.DiscordScreen;
 import cv.rootsunnylab.rsclient.gui.HudEditorScreen;
@@ -61,6 +62,10 @@ public final class Presence {
         String version = SharedConstants.getGameVersion().getName();
         String details = "Playing Minecraft " + version;
         String state = state(mc, c);
+        MusicEngine music = MusicEngine.peek();
+        if (c.discordSong && MusicEngine.isPlaying() && music.current() != null) {
+            details = "Listening to " + music.current().title;
+        }
         previewDetails = details;
         previewState = state;
 

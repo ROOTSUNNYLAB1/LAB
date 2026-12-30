@@ -37,18 +37,15 @@ jobs:
           click 268 447
           for i in $(seq 1 60); do grep -q "joined the game" client.log && break; sleep 5; done
           sleep 40
-          cmd "gamemode survival"
-          cmd "kill"
-          sleep 5
-          click 427 288
-          sleep 8
-          cmd "tp @s ~ ~ ~-25 0 0"
-          sleep 6
-          cmd "xp add @s 7 levels"
-          sleep 2
-          shot LOCATOR1
-          cmd "tp @s ~ ~ ~ 180 0"
-          sleep 6
-          shot LOCATOR2
+          tap m; sleep 3
+          shot MUSIC1
+          xdotool type --delay 60 "lofi hip hop"; tap Return; sleep 12
+          shot MUSIC2
+          click 360 130
+          sleep 15
+          shot MUSIC3
+          tap Escape; sleep 3
+          shot MUSIC4
+          grep -niE "music|lavaplayer|youtube" client.log | grep -v DEBUG | head -40 || true
           grep -nE "ERROR|Exception|Mixin apply|InvalidInjection|rsclient" client.log | head -60 || true
           ! grep -qE "Mixin apply failed|InvalidInjectionException|MixinApplyError|Crash Report" client.log

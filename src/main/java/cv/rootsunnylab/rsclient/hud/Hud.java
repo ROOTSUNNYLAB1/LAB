@@ -42,7 +42,8 @@ public final class Hud {
             right("server", () -> RSClient.config.serverHud, 78, mc -> mc.getCurrentServerEntry() != null
                     ? mc.getCurrentServerEntry().address : "Singleplayer"),
             new Effects(),
-            new ArmorAlert());
+            new ArmorAlert(),
+            new NowPlaying());
 
 
     private static String ram() {

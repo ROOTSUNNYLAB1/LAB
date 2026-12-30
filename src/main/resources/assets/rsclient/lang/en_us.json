@@ -4,5 +4,9 @@
   "key.rsclient.waypoints": "Waypoints",
   "key.rsclient.freelook": "Freelook (hold)",
   "key.rsclient.zoom": "Zoom (hold)",
-  "key.rsclient.fullbright": "Toggle Fullbright"
+  "key.rsclient.fullbright": "Toggle Fullbright",
+  "key.rsclient.music": "Music player",
+  "key.rsclient.music_play": "Music play / pause",
+  "key.rsclient.music_next": "Next song",
+  "key.rsclient.music_previous": "Previous song"
 }

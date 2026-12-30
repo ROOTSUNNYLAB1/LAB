@@ -1,17 +1,24 @@
 plugins { id 'fabric-loom' version '1.9.2' }
 
-version = '2.8.0'
+version = '3.0.0'
 group = 'cv.rootsunnylab'
 base { archivesName = 'rs-client' }
 
 repositories {
+    mavenCentral()
+    maven { url = 'https://maven.lavalink.dev/releases' }
     if (project.hasProperty('withModMenu')) {
         maven { url = 'https://maven.terraformersmc.com/releases/' }
         maven { url = 'https://maven.nucleoid.xyz/' }
     }
 }
 
+// Music libraries, packed inside the mod jar with everything they need
+configurations { music }
+
 dependencies {
+    music('dev.arbjerg:lavaplayer:2.2.4') { exclude group: 'org.slf4j' }
+    music('dev.lavalink.youtube:v2:1.18.2') { exclude group: 'org.slf4j' }
     // Only for the headless boot test, never shipped
     if (project.hasProperty('withModMenu')) {
         modLocalRuntime 'com.terraformersmc:modmenu:11.0.3'
@@ -21,6 +28,13 @@ dependencies {
     mappings 'net.fabricmc:yarn:1.21.1+build.3:v2'
     modImplementation 'net.fabricmc:fabric-loader:0.16.10'
     modImplementation 'net.fabricmc.fabric-api:fabric-api:0.116.1+1.21.1'
+}
+
+configurations.music.resolvedConfiguration.resolvedArtifacts.each {
+    def id = it.moduleVersion.id
+    def notation = "${id.group}:${id.name}:${id.version}"
+    dependencies.add('implementation', notation) { transitive = false }
+    dependencies.add('include', notation) { transitive = false }
 }
 
 processResources {

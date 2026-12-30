@@ -51,6 +51,8 @@ public class ModMenuScreen extends Screen {
                     new Module("RS Menus", () -> c.customMenus, v -> c.customMenus = v),
             };
             case 3 -> new Module[]{
+                    new Module("Music HUD", () -> c.musicHud, v -> c.musicHud = v),
+                    new Module("Song on Discord", () -> c.discordSong, v -> c.discordSong = v),
                     new Module("Locator Bar", () -> c.locatorBar, v -> c.locatorBar = v),
                     new Module("Chat Heads", () -> c.chatHeads, v -> c.chatHeads = v),
                     new Module("Chat Time", () -> c.chatTime, v -> c.chatTime = v),
@@ -81,6 +83,7 @@ public class ModMenuScreen extends Screen {
                 clearAndInit();
             });
         }
+        button("Music", left + 248, top() + 4, 60, () -> client.setScreen(new MusicScreen(this)));
         Module[] mods = modules();
         for (int i = 0; i < mods.length; i++) {
             Module mod = mods[i];

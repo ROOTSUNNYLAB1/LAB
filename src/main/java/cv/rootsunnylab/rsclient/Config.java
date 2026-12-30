@@ -34,6 +34,10 @@ public class Config {
     public boolean discordDimension = true;
     public boolean discordPlayers = true;
     public boolean discordTimer = true;
+    public int musicVolume = 60;
+    public boolean musicAutoplay = true;
+    public boolean musicHud = true;
+    public boolean discordSong = true;
     public boolean locatorBar = true;
     public boolean chatHeads = true;
     public boolean chatTime = true;
