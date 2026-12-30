@@ -6,6 +6,7 @@ import net.minecraft.block.AbstractSkullBlock;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.PlayerSkinDrawer;
+import net.minecraft.client.gui.screen.ChatScreen;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.BlockItem;
@@ -32,7 +33,17 @@ public final class LocatorBar {
     public static void render(DrawContext ctx, float tickDelta) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (!RSClient.config.locatorBar || mc.player == null || mc.world == null || mc.options.hudHidden
-                || mc.player.isSpectator() || mc.getDebugHud().shouldShowDebugHud()) return;
+                || mc.player.isSpectator() || mc.getDebugHud().shouldShowDebugHud()
+                || mc.currentScreen != null && !(mc.currentScreen instanceof ChatScreen)) return;
+
+        // vanilla draws each HUD layer further forward, so step in front of the XP bar
+        ctx.getMatrices().push();
+        ctx.getMatrices().translate(0f, 0f, 900f);
+        draw(ctx, mc, tickDelta);
+        ctx.getMatrices().pop();
+    }
+
+    private static void draw(DrawContext ctx, MinecraftClient mc, float tickDelta) {
 
         int left = ctx.getScaledWindowWidth() / 2 - BAR / 2;
         int mid = ctx.getScaledWindowHeight() - 27; // middle of the XP bar
