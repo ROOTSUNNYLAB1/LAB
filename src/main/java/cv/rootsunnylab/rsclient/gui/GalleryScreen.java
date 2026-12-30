@@ -179,7 +179,7 @@ public class GalleryScreen extends Screen {
         load(shot);
         ctx.fill(x, y, x + w, y + h, 0xFF101010);
         if (shot.texture == null) {
-            ctx.drawCenteredTextWithShadow(textRenderer, "...", x + w / 2, y + h / 2 - 4, Theme.TEXT_DIM);
+            ctx.drawCenteredTextWithShadow(textRenderer, "...", x + w / 2, y + h / 2 - 4, Theme.MUTED);
             return;
         }
         float scale = Math.min((float) w / shot.width, (float) h / shot.height);
@@ -195,7 +195,7 @@ public class GalleryScreen extends Screen {
         float in = Anim.intro(openedAt, 0, 300);
         if (shots.isEmpty()) {
             ctx.drawCenteredTextWithShadow(textRenderer, "No screenshots yet. Press F2 in game.",
-                    width / 2, height / 2 - 4, Theme.TEXT_DIM);
+                    width / 2, height / 2 - 4, Theme.MUTED);
         } else if (open >= 0) {
             Shot shot = shots.get(open);
             ctx.drawCenteredTextWithShadow(textRenderer, shot.file.getFileName().toString(),
