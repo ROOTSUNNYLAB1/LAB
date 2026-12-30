@@ -9,11 +9,16 @@ import org.apache.logging.log4j.core.config.Property;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Pattern;
 
 /** Keeps the last few game log lines for the loading screen. */
 public final class LogTail {
     private static final int KEEP = 12;
     private static final ArrayDeque<String> LINES = new ArrayDeque<>();
+
+    // IPv4 addresses, links and host:port pairs
+    private static final Pattern ADDRESS = Pattern.compile(
+            "(\\d{1,3}\\.){3}\\d{1,3}|https?://|[A-Za-z0-9-]+\\.[A-Za-z]{2,}:\\d{2,5}");
 
     private LogTail() {}
 
@@ -37,6 +42,7 @@ public final class LogTail {
         // a server address must never end up on a stream
         if (message.startsWith("Connecting to") || message.startsWith("Setting user")) return;
         String line = message.lines().findFirst().orElse("").trim();
+        if (ADDRESS.matcher(line).find()) return;
         if (line.length() > 110) line = line.substring(0, 110);
         synchronized (LINES) {
             LINES.addLast(line);
