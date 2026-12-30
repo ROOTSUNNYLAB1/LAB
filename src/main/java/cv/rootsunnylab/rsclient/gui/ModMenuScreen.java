@@ -1,5 +1,6 @@
 package cv.rootsunnylab.rsclient.gui;
 
+import cv.rootsunnylab.rsclient.ClientSky;
 import cv.rootsunnylab.rsclient.Config;
 import cv.rootsunnylab.rsclient.RSClient;
 import net.minecraft.client.gui.DrawContext;
@@ -14,7 +15,7 @@ import java.util.function.Consumer;
 public class ModMenuScreen extends Screen {
     private record Module(String name, BooleanSupplier get, Consumer<Boolean> set) {}
 
-    private static final String[] TABS = {"HUD", "Utility", "Performance"};
+    private static final String[] TABS = {"HUD", "Utility", "Performance", "Chat/View"};
     private static int tab;
 
     private final Screen parent;
@@ -49,6 +50,13 @@ public class ModMenuScreen extends Screen {
                     new Module("Freelook", () -> c.freelook, v -> c.freelook = v),
                     new Module("RS Menus", () -> c.customMenus, v -> c.customMenus = v),
             };
+            case 3 -> new Module[]{
+                    new Module("Chat Heads", () -> c.chatHeads, v -> c.chatHeads = v),
+                    new Module("Chat Time", () -> c.chatTime, v -> c.chatTime = v),
+                    new Module("Long Chat", () -> c.chatHistory, v -> c.chatHistory = v),
+                    new Module("Low Fire", () -> c.lowFire, v -> c.lowFire = v),
+                    new Module("Low Shield", () -> c.lowShield, v -> c.lowShield = v),
+            };
             default -> new Module[]{
                     new Module("Idle FPS cap", () -> c.unfocusedLimit, v -> c.unfocusedLimit = v),
                     new Module("Culling", () -> c.entityCulling, v -> c.entityCulling = v),
@@ -59,7 +67,7 @@ public class ModMenuScreen extends Screen {
     }
 
     private int top() {
-        return Math.max(4, height / 2 - 112);
+        return Math.max(2, height / 2 - 118);
     }
 
     @Override
@@ -67,7 +75,7 @@ public class ModMenuScreen extends Screen {
         int left = width / 2 - 154;
         for (int i = 0; i < TABS.length; i++) {
             int index = i;
-            button(TABS[i], left + i * 104, top() + 24, 100, () -> {
+            button(TABS[i], left + i * 78, top() + 24, 74, () -> {
                 tab = index;
                 clearAndInit();
             });
@@ -81,19 +89,30 @@ public class ModMenuScreen extends Screen {
                 RSClient.config.save();
             }));
         }
-        int row = top() + 172;
+        int row = top() + 168;
         button("Edit HUD", left, row, 100, () -> client.setScreen(new HudEditorScreen(this)));
         button("Crosshair", left + 104, row, 100, () -> client.setScreen(new CrosshairScreen(this)));
         ButtonWidget waypoints = button("Waypoints", left + 208, row, 100,
                 () -> client.setScreen(new WaypointScreen(this)));
         waypoints.active = client.world != null;
-        button("Profile: " + Config.PROFILES[RSClient.config.profile], left, row + 24, 100, () -> {
+        button("Profile: " + Config.PROFILES[RSClient.config.profile], left, row + 22, 100, () -> {
             RSClient.config.nextProfile();
             RSClient.config.save();
             clearAndInit();
         });
-        button("Discord", left + 104, row + 24, 100, () -> client.setScreen(new DiscordScreen(this)));
-        button("Done", left + 208, row + 24, 100, this::close);
+        button("Discord", left + 104, row + 22, 100, () -> client.setScreen(new DiscordScreen(this)));
+        button("Done", left + 208, row + 22, 100, this::close);
+        button("Screenshots", left, row + 44, 100, () -> client.setScreen(new GalleryScreen(this)));
+        button("Time: " + ClientSky.TIMES[ClientSky.time()], left + 104, row + 44, 100, () -> {
+            RSClient.config.timeMode = (ClientSky.time() + 1) % ClientSky.TIMES.length;
+            RSClient.config.save();
+            clearAndInit();
+        });
+        button("Sky: " + ClientSky.WEATHER[ClientSky.weather()], left + 208, row + 44, 100, () -> {
+            RSClient.config.weatherMode = (ClientSky.weather() + 1) % ClientSky.WEATHER.length;
+            RSClient.config.save();
+            clearAndInit();
+        });
     }
 
     private ButtonWidget button(String label, int x, int y, int w, Runnable action) {
@@ -108,11 +127,11 @@ public class ModMenuScreen extends Screen {
         else ctx.fill(0, 0, width, height, Anim.fade(0x90000000, in));
 
         int grow = Math.round(in * 162);
-        ctx.fill(width / 2 - grow, top(), width / 2 + grow, top() + 224, Theme.PANEL);
+        ctx.fill(width / 2 - grow, top(), width / 2 + grow, top() + 236, Theme.PANEL);
         ctx.fill(width / 2 - grow, top(), width / 2 + grow, top() + 2, Theme.ACCENT);
         // underline of the open tab
-        int x = width / 2 - 154 + tab * 104;
-        ctx.fill(x, top() + 46, x + 100, top() + 48, Theme.ACCENT);
+        int x = width / 2 - 154 + tab * 78;
+        ctx.fill(x, top() + 46, x + 74, top() + 48, Theme.ACCENT);
         ctx.drawCenteredTextWithShadow(textRenderer, "RS CLIENT", width / 2, top() + 10, Theme.TEXT);
     }
 

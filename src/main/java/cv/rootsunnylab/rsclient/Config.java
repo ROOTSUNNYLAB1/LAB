@@ -34,6 +34,14 @@ public class Config {
     public boolean discordDimension = true;
     public boolean discordPlayers = true;
     public boolean discordTimer = true;
+    public boolean chatHeads = true;
+    public boolean chatTime = true;
+    public boolean chatHistory = true;
+    public boolean lowFire = false;
+    public boolean lowShield = false;
+    /** Client-side only: 0 follows the server. */
+    public int timeMode = 0;
+    public int weatherMode = 0;
     public boolean waypoints = true;
     public boolean deathPoint = true;
     public boolean freelook = false;
