@@ -14,6 +14,7 @@ import java.util.function.BooleanSupplier;
 public class DiscordScreen extends Screen {
     private static final Identifier ICON = Identifier.of("rsclient", "icon.png");
     private final Screen parent;
+    private final long openedAt = net.minecraft.util.Util.getMeasuringTimeMs();
 
     public DiscordScreen(Screen parent) {
         super(Text.literal("Discord"));
@@ -49,8 +50,7 @@ public class DiscordScreen extends Screen {
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
         if (client.world == null) Theme.background(ctx, width, height);
         else ctx.fill(0, 0, width, height, 0x90000000);
-        ctx.fill(width / 2 - 162, top(), width / 2 + 162, top() + 214, Theme.PANEL);
-        ctx.fill(width / 2 - 162, top(), width / 2 + 162, top() + 2, Theme.ACCENT);
+        Anim.panel(ctx, width / 2 - 162, top(), width / 2 + 162, top() + 214, openedAt);
     }
 
     @Override

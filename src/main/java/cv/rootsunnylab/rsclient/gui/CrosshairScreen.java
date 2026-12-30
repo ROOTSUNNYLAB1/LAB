@@ -12,6 +12,7 @@ import java.util.function.Supplier;
 
 public class CrosshairScreen extends Screen {
     private final Screen parent;
+    private final long openedAt = net.minecraft.util.Util.getMeasuringTimeMs();
 
     public CrosshairScreen(Screen parent) {
         super(Text.literal("Crosshair"));
@@ -45,7 +46,7 @@ public class CrosshairScreen extends Screen {
         if (client.world == null) Theme.background(ctx, width, height);
         else ctx.fill(0, 0, width, height, 0x90000000);
         int top = height / 2 - 92;
-        ctx.fill(width / 2 - 90, top, width / 2 + 90, height / 2 + 100, Theme.PANEL);
+        Anim.panel(ctx, width / 2 - 90, top, width / 2 + 90, height / 2 + 100, openedAt);
         ctx.drawCenteredTextWithShadow(textRenderer, "CROSSHAIR", width / 2, top + 8, Theme.TEXT);
         // preview
         ctx.fill(width / 2 - 24, top + 20, width / 2 + 24, top + 62, 0xFF3A3A3A);

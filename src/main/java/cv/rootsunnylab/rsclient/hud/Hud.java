@@ -11,6 +11,7 @@ import net.minecraft.client.network.PlayerListEntry;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.Util;
 
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -23,6 +24,9 @@ import java.util.function.Function;
 
 public final class Hud {
     private Hud() {}
+
+    private static long shownAt;
+    private static Object world;
 
     private static final DateTimeFormatter CLOCK = DateTimeFormatter.ofPattern("hh:mm a");
 
@@ -51,10 +55,19 @@ public final class Hud {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player == null || mc.options.hudHidden || mc.getDebugHud().shouldShowDebugHud()
                 || mc.currentScreen instanceof HudEditorScreen) return;
+        if (mc.world != world) {
+            world = mc.world;
+            shownAt = Util.getMeasuringTimeMs();
+        }
+        int width = ctx.getScaledWindowWidth();
+        int index = 0;
         for (HudElement element : ELEMENTS) {
             if (!element.enabled()) continue;
-            element.render(ctx, mc, element.x(mc, ctx.getScaledWindowWidth()),
-                    element.y(mc, ctx.getScaledWindowHeight()));
+            int x = element.x(mc, width);
+            float in = Anim.intro(shownAt, 300 + index++ * 70, 450);
+            if (in <= 0f) continue;
+            int hidden = x < width / 2 ? -(x + element.boxWidth(mc)) : width - x;
+            element.render(ctx, mc, x + Math.round((1f - in) * hidden), element.y(mc, ctx.getScaledWindowHeight()));
         }
     }
 

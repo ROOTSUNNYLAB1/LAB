@@ -11,6 +11,7 @@ import java.util.List;
 
 public class WaypointScreen extends Screen {
     private final Screen parent;
+    private final long openedAt = net.minecraft.util.Util.getMeasuringTimeMs();
     private TextFieldWidget name;
     private int page;
 
@@ -69,7 +70,7 @@ public class WaypointScreen extends Screen {
     @Override
     public void renderBackground(DrawContext ctx, int mouseX, int mouseY, float delta) {
         ctx.fill(0, 0, width, height, 0x90000000);
-        ctx.fill(width / 2 - 158, 6, width / 2 + 158, height - 34, Theme.PANEL);
+        Anim.panel(ctx, width / 2 - 158, 6, width / 2 + 158, height - 34, openedAt);
     }
 
     @Override

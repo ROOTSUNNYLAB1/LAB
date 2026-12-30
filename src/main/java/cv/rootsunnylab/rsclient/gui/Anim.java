@@ -14,6 +14,15 @@ public final class Anim {
         return 1f - inv * inv * inv;
     }
 
+    /** A panel that opens outwards from its middle. */
+    public static void panel(net.minecraft.client.gui.DrawContext ctx, int x1, int y1, int x2, int y2, long openedAt) {
+        float in = intro(openedAt, 0, 280);
+        int cx = (x1 + x2) / 2;
+        int half = Math.round((x2 - x1) / 2f * in);
+        ctx.fill(cx - half, y1, cx + half, y2, Theme.PANEL);
+        ctx.fill(cx - half, y1, cx + half, y1 + 2, Theme.ACCENT);
+    }
+
     /** Scales the alpha channel of an ARGB color. */
     public static int fade(int color, float amount) {
         int alpha = Math.round((color >>> 24) * Math.max(0f, Math.min(1f, amount)));

@@ -28,11 +28,16 @@ jobs:
           tap() { xdotool keydown $1 sleep 0.3 keyup $1; sleep 1; }
           cmd() { tap slash; xdotool type --delay 60 "$1"; sleep 1; tap Return; }
           for i in $(seq 1 180); do grep -q "Reloading ResourceManager" client.log && break; sleep 1; done
-          sleep 3
+          sleep 8
           shot SPLASH
           for i in $(seq 1 90); do grep -q "Created:.*textures/atlas/gui" client.log && break; sleep 5; done
           sleep 30
           shot HOME
+          xdotool keydown F3 sleep 0.2 keydown t sleep 0.2 keyup t keyup F3
+          shot RELOADA
+          shot RELOADB
+          sleep 45
+          shot RELOADED
           click 142 117
           sleep 8
           click 427 283

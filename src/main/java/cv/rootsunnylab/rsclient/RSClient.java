@@ -37,6 +37,7 @@ public class RSClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         config = Config.load();
+        LogTail.install();
         Transitions.register();
         menuKey = key("menu", GLFW.GLFW_KEY_RIGHT_SHIFT);
         zoomKey = key("zoom", GLFW.GLFW_KEY_C);

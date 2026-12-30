@@ -122,6 +122,8 @@ public class RSTitleScreen extends Screen {
         float title = Anim.intro(openedAt, 100, 450);
         drawLogo(ctx);
         ctx.fill(14, 40, 14 + Math.round(36 * Anim.intro(openedAt, 300, 500)), 42, Theme.ACCENT);
+        int sweep = (int) (Util.getMeasuringTimeMs() / 18 % 160) - 8;
+        if (sweep >= 0 && sweep < 30) ctx.fill(14 + sweep, 40, 14 + sweep + 6, 42, 0xFF808080);
         if (title > 0.05f) {
             ctx.drawTextWithShadow(textRenderer, "Minecraft 1.21.1", 14, height - 14,
                     Anim.fade(Theme.MUTED, title));
