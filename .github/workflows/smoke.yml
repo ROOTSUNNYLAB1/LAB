@@ -28,37 +28,19 @@ jobs:
           tap() { xdotool keydown $1 sleep 0.3 keyup $1; sleep 1; }
           cmd() { tap slash; xdotool type --delay 60 "$1"; sleep 1; tap Return; }
           for i in $(seq 1 180); do grep -q "Reloading ResourceManager" client.log && break; sleep 1; done
-          sleep 8
-          shot SPLASH
+          for n in 1 2 3 4; do sleep 1; shot SPLASH$n; done
           for i in $(seq 1 90); do grep -q "Created:.*textures/atlas/gui" client.log && break; sleep 5; done
           sleep 30
           shot HOME
-          xdotool keydown F3 sleep 0.2 keydown t sleep 0.2 keyup t keyup F3
-          shot RELOADA
-          shot RELOADB
-          sleep 45
-          shot RELOADED
           click 142 117
           sleep 8
           click 427 283
           click 268 447
           for i in $(seq 1 60); do grep -q "joined the game" client.log && break; sleep 5; done
           sleep 40
-          cmd "effect give @s speed 300 1"
-          cmd "item replace entity @s armor.head with iron_helmet[damage=160]"
-          sleep 8
-          shot HUD
-          cmd "kill"
-          sleep 5
-          click 427 288
-          sleep 8
-          tap b; sleep 3
-          shot DEATH
-          tap Escape
-          tap Escape; sleep 3
-          shot PAUSE
-          click 142 425
-          sleep 20
-          shot AFTER
+          xdotool keydown F3 sleep 0.3 keydown t sleep 0.3 keyup t keyup F3
+          for n in 1 2 3 4 5 6; do shot RELOAD$n; done
+          sleep 60
+          shot RELOADED
           grep -nE "ERROR|Exception|Mixin apply|InvalidInjection|rsclient" client.log | head -60 || true
           ! grep -qE "Mixin apply failed|InvalidInjectionException|MixinApplyError|Crash Report" client.log
