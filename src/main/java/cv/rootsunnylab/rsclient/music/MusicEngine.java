@@ -81,12 +81,13 @@ public final class MusicEngine {
         player.addListener(new AudioEventAdapter() {
             @Override
             public void onTrackEnd(AudioPlayer p, AudioTrack ended, AudioTrackEndReason reason) {
+                RSClient.LOG.info("Music track ended: {} at {} ms", reason, ended.getPosition());
                 if (reason.mayStartNext) onGameThread(() -> finished(ended, reason == AudioTrackEndReason.LOAD_FAILED));
             }
 
             @Override
             public void onTrackException(AudioPlayer p, AudioTrack failed, FriendlyException e) {
-                RSClient.LOG.warn("Music track failed: {}", e.getMessage());
+                RSClient.LOG.warn("Music track failed: {}", e.getMessage(), e);
                 status = "This song could not be played";
             }
 
@@ -182,6 +183,7 @@ public final class MusicEngine {
     private void begin(AudioTrack next) {
         loading = false;
         track = next;
+        RSClient.LOG.info("Music playing: {}", next.getInfo().identifier);
         player.playTrack(next);
     }
 
@@ -335,6 +337,7 @@ public final class MusicEngine {
     private void output() {
         AudioFormat format = new AudioFormat(48000f, 16, 2, true, false);
         SourceDataLine line = null;
+        boolean noDevice = false;
         while (true) {
             try {
                 if (track == null || paused) {
@@ -346,7 +349,11 @@ public final class MusicEngine {
                     Thread.sleep(50);
                     continue;
                 }
-                if (line == null) line = open(format);
+                if (flush) noDevice = false;
+                if (line == null && !noDevice) {
+                    line = open(format);
+                    noDevice = line == null;
+                }
                 if (flush && line != null) line.flush();
                 flush = false;
                 AudioFrame frame = player.provide(20, TimeUnit.MILLISECONDS);

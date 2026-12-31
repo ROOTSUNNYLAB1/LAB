@@ -209,11 +209,12 @@ public class MusicScreen extends Screen {
             boolean playing = current != null && current.id.equals(song.id);
 
             Thumbnails.draw(ctx, song.id, x + 3, y + 2, 43, 24);
-            int textWidth = x2 - x - 118;
+            String time = song.length == 0 ? "LIVE" : Song.time(song.length);
+            int timeX = x2 - 52 - textRenderer.getWidth(time);
+            int textWidth = timeX - (x + 52) - 8;
             text(ctx, song.title, x + 52, y + 5, textWidth, Anim.fade(Theme.TEXT, in), i == hovered);
             text(ctx, song.author, x + 52, y + 17, textWidth, Anim.fade(Theme.MUTED, in), false);
-            String time = song.length == 0 ? "LIVE" : Song.time(song.length);
-            ctx.drawTextWithShadow(textRenderer, time, x2 - 34 - textRenderer.getWidth(time) - 26, y + 10,
+            ctx.drawTextWithShadow(textRenderer, time, timeX, y + 10,
                     Anim.fade(Theme.MUTED, in));
             heart(ctx, x2 - 36, y + 10, Library.isLiked(song), Anim.fade(Theme.TEXT, in));
             if (tab == 1) cross(ctx, x2 - 15, y + 10, Anim.fade(Theme.TEXT, in));
@@ -256,7 +257,8 @@ public class MusicScreen extends Screen {
             String sub = music.loading() ? "Loading..." : music.status().isEmpty() ? song.author : music.status();
             text(ctx, sub, left + 56, y + 38, textWidth, Theme.MUTED, false);
         } else {
-            ctx.drawTextWithShadow(textRenderer, "Nothing playing", left + 8, y + 32, Theme.MUTED);
+            text(ctx, music.status().isEmpty() ? "Nothing playing" : music.status(), left + 8, y + 32,
+                    textWidth + 48, Theme.MUTED, true);
         }
 
         int cx = width / 2, cy = y + 36;

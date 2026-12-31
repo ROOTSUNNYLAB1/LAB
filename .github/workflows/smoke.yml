@@ -42,10 +42,14 @@ jobs:
           xdotool type --delay 60 "lofi hip hop"; tap Return; sleep 12
           shot MUSIC2
           click 360 130
+          sleep 2
+          shot MUSIC3A
           sleep 15
           shot MUSIC3
           tap Escape; sleep 3
           shot MUSIC4
-          grep -niE "music|lavaplayer|youtube" client.log | grep -v DEBUG | head -40 || true
+          echo MUSICLOG_BEGIN
+          grep -A12 -E "Music |\(rsclient\).*Music|lavaplayer|sedmelluq|lavalink\.youtube|lava-daemon|YoutubeAudio" client.log | grep -vE "DEBUG|Mixing|libflite" | cut -c1-300 | head -150 || true
+          echo MUSICLOG_END
           grep -nE "ERROR|Exception|Mixin apply|InvalidInjection|rsclient" client.log | head -60 || true
           ! grep -qE "Mixin apply failed|InvalidInjectionException|MixinApplyError|Crash Report" client.log
