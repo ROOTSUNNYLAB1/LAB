@@ -13,9 +13,7 @@ import com.sedmelluq.discord.lavaplayer.track.AudioTrackEndReason;
 import com.sedmelluq.discord.lavaplayer.track.playback.AudioFrame;
 import cv.rootsunnylab.rsclient.RSClient;
 import dev.lavalink.youtube.YoutubeAudioSourceManager;
-import dev.lavalink.youtube.clients.Android;
 import dev.lavalink.youtube.clients.AndroidVr;
-import dev.lavalink.youtube.clients.Ios;
 import dev.lavalink.youtube.clients.MWeb;
 import dev.lavalink.youtube.clients.Music;
 import dev.lavalink.youtube.clients.TvHtml5Simply;
@@ -85,14 +83,17 @@ public final class MusicEngine {
         manager.getConfiguration().setOutputFormat(StandardAudioDataFormats.COMMON_PCM_S16_LE);
         // YouTube refuses some of these now and then, so several are tried in turn
         manager.registerSourceManager(new YoutubeAudioSourceManager(new Music(), new AndroidVr(), new Web(),
-                new WebEmbedded(), new MWeb(), new TvHtml5Simply(), new Ios(), new Android()));
+                new WebEmbedded(), new MWeb(), new TvHtml5Simply()));
         player = manager.createPlayer();
         player.setVolume(RSClient.config.musicVolume);
         player.addListener(new AudioEventAdapter() {
             @Override
             public void onTrackEnd(AudioPlayer p, AudioTrack ended, AudioTrackEndReason reason) {
                 RSClient.LOG.info("Music track ended: {} at {} ms", reason, ended.getPosition());
-                if (reason.mayStartNext) onGameThread(() -> finished(ended, reason == AudioTrackEndReason.LOAD_FAILED));
+                // a stream that "finishes" within its first second never really played
+                boolean failed = reason == AudioTrackEndReason.LOAD_FAILED
+                        || ended.getPosition() < 1000 && ended.getDuration() > 5000;
+                if (reason.mayStartNext) onGameThread(() -> finished(ended, failed));
             }
 
             @Override
