@@ -13,6 +13,14 @@ import com.sedmelluq.discord.lavaplayer.track.AudioTrackEndReason;
 import com.sedmelluq.discord.lavaplayer.track.playback.AudioFrame;
 import cv.rootsunnylab.rsclient.RSClient;
 import dev.lavalink.youtube.YoutubeAudioSourceManager;
+import dev.lavalink.youtube.clients.Android;
+import dev.lavalink.youtube.clients.AndroidVr;
+import dev.lavalink.youtube.clients.Ios;
+import dev.lavalink.youtube.clients.MWeb;
+import dev.lavalink.youtube.clients.Music;
+import dev.lavalink.youtube.clients.TvHtml5Simply;
+import dev.lavalink.youtube.clients.Web;
+import dev.lavalink.youtube.clients.WebEmbedded;
 import net.minecraft.client.MinecraftClient;
 
 import javax.sound.sampled.AudioFormat;
@@ -75,7 +83,9 @@ public final class MusicEngine {
 
     private MusicEngine() {
         manager.getConfiguration().setOutputFormat(StandardAudioDataFormats.COMMON_PCM_S16_LE);
-        manager.registerSourceManager(new YoutubeAudioSourceManager());
+        // YouTube refuses some of these now and then, so several are tried in turn
+        manager.registerSourceManager(new YoutubeAudioSourceManager(new Music(), new AndroidVr(), new Web(),
+                new WebEmbedded(), new MWeb(), new TvHtml5Simply(), new Ios(), new Android()));
         player = manager.createPlayer();
         player.setVolume(RSClient.config.musicVolume);
         player.addListener(new AudioEventAdapter() {
@@ -197,6 +207,11 @@ public final class MusicEngine {
         }
         if (!failed && repeat == Repeat.ONE && current != null) {
             start(current);
+            return;
+        }
+        if (failed && queue.isEmpty()) { // nothing else chosen: say so instead of guessing another song
+            stop();
+            status = "This song could not be played";
             return;
         }
         next();
