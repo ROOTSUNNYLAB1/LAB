@@ -34,12 +34,18 @@ configurations.music.resolvedConfiguration.resolvedArtifacts.each {
     def id = it.moduleVersion.id
     def notation = "${id.group}:${id.name}:${id.version}"
     dependencies.add('implementation', notation) { transitive = false }
-    dependencies.add('include', notation) { transitive = false }
+    // the native library jar holds every platform; only the ones we ship are unpacked below
+    if (id.name != 'lavaplayer-natives') dependencies.add('include', notation) { transitive = false }
 }
 
 processResources {
     inputs.property 'version', project.version
     filesMatching('fabric.mod.json') { expand 'version': project.version }
+    def natives = configurations.music.resolvedConfiguration.resolvedArtifacts
+            .find { it.moduleVersion.id.name == 'lavaplayer-natives' }.file
+    from(zipTree(natives)) {
+        include 'natives/win-x86-64/**', 'natives/win-x86/**', 'natives/linux-x86-64/**'
+    }
 }
 
 tasks.withType(JavaCompile).configureEach { options.release = 21; options.encoding = 'UTF-8' }
