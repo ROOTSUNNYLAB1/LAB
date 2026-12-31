@@ -12,6 +12,7 @@ import com.sedmelluq.discord.lavaplayer.track.AudioTrack;
 import com.sedmelluq.discord.lavaplayer.track.AudioTrackEndReason;
 import com.sedmelluq.discord.lavaplayer.track.playback.AudioFrame;
 import cv.rootsunnylab.rsclient.RSClient;
+import com.sedmelluq.discord.lavaplayer.source.local.LocalAudioSourceManager;
 import dev.lavalink.youtube.YoutubeAudioSourceManager;
 import dev.lavalink.youtube.clients.AndroidVr;
 import dev.lavalink.youtube.clients.MWeb;
@@ -64,6 +65,7 @@ public final class MusicEngine {
     private long sleepAt;
     private int failures;
     private int request;
+    private volatile int downloaded;
 
     public static MusicEngine get() {
         if (instance == null) instance = new MusicEngine();
@@ -82,6 +84,8 @@ public final class MusicEngine {
     private MusicEngine() {
         manager.getConfiguration().setOutputFormat(StandardAudioDataFormats.COMMON_PCM_S16_LE);
         // YouTube refuses some of these now and then, so several are tried in turn
+        manager.registerSourceManager(new LocalAudioSourceManager());
+        // youtube-source is only used to search; the audio itself comes through yt-dlp
         manager.registerSourceManager(new YoutubeAudioSourceManager(new Music(), new AndroidVr(), new Web(),
                 new WebEmbedded(), new MWeb(), new TvHtml5Simply()));
         player = manager.createPlayer();
@@ -174,27 +178,43 @@ public final class MusicEngine {
         player.stopTrack();
         track = null;
         int mine = ++request;
-        if (song.track != null) {
-            begin(song.track.makeClone());
+        if (song.length == 0) {
+            fail(mine, "Live streams are not supported");
             return;
         }
-        // saved songs carry only the id, so fetch the track again
-        load("https://www.youtube.com/watch?v=" + song.id, found -> {
+        if (!YtDlp.ready()) {
+            fail(mine, "Press Setup first");
+            return;
+        }
+        downloaded = 0;
+        RSClient.LOG.info("Music fetching: {}", song.id);
+        YtDlp.fetch(song.id, percent -> {
+            if (mine == request) downloaded = percent;
+        }, file -> onGameThread(() -> {
             if (mine != request) return;
-            if (found.isEmpty() || found.get(0).track == null) {
-                loading = false;
-                status = "This song could not be played";
-                return;
-            }
-            song.track = found.get(0).track;
-            begin(song.track.makeClone());
-        });
+            load(file.toString(), found -> {
+                if (mine != request) return;
+                if (found.isEmpty() || found.get(0).track == null) {
+                    fail(mine, "This song could not be played");
+                    return;
+                }
+                begin(found.get(0).track);
+            });
+        }), reason -> onGameThread(() -> {
+            fail(mine, reason);
+        }));
+    }
+
+    private void fail(int mine, String reason) {
+        if (mine != request) return;
+        loading = false;
+        status = reason;
     }
 
     private void begin(AudioTrack next) {
         loading = false;
         track = next;
-        RSClient.LOG.info("Music playing: {}", next.getInfo().identifier);
+        RSClient.LOG.info("Music playing: {}", current == null ? "" : current.id);
         player.playTrack(next);
     }
 
@@ -270,6 +290,7 @@ public final class MusicEngine {
 
     public void stop() {
         request++;
+        YtDlp.cancel();
         loading = false;
         flush = true;
         player.stopTrack();
@@ -331,6 +352,7 @@ public final class MusicEngine {
     public List<Song> queue() { return queue; }
     public boolean paused() { return paused; }
     public boolean loading() { return loading; }
+    public int downloaded() { return downloaded; }
     public boolean shuffle() { return shuffle; }
     public Repeat repeat() { return repeat; }
     public int sleepMinutes() { return SLEEP_MINUTES[sleep]; }

@@ -5,6 +5,7 @@ import cv.rootsunnylab.rsclient.music.Library;
 import cv.rootsunnylab.rsclient.music.MusicEngine;
 import cv.rootsunnylab.rsclient.music.Song;
 import cv.rootsunnylab.rsclient.music.Thumbnails;
+import cv.rootsunnylab.rsclient.music.YtDlp;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.gui.widget.TextFieldWidget;
@@ -131,7 +132,8 @@ public class MusicScreen extends Screen {
                 button(ctx, listRight() - 60, top + 8, 58, 18, "Play all", mouseX, mouseY);
             }
         }
-        songs(ctx, mouseX, mouseY);
+        if (YtDlp.ready()) songs(ctx, mouseX, mouseY);
+        else setup(ctx, mouseX, mouseY);
         playerBar(ctx, mouseX, mouseY);
     }
 
@@ -152,6 +154,7 @@ public class MusicScreen extends Screen {
         ctx.drawTextWithShadow(textRenderer, "Autoplay", left + 10, y2,
                 RSClient.config.musicAutoplay ? Theme.TEXT : Theme.MUTED);
         ctx.fill(left + 64, y2 + 1, left + 70, y2 + 7, RSClient.config.musicAutoplay ? Theme.ACCENT : 0xFF333333);
+        if (YtDlp.ready()) ctx.drawTextWithShadow(textRenderer, "Update", left + 10, y2 - 16, Theme.MUTED);
         int minutes = music.sleepMinutes();
         ctx.drawTextWithShadow(textRenderer, minutes == 0 ? "Sleep off" : "Sleep " + minutes + "m",
                 left + 10, y2 + 16, minutes == 0 ? Theme.MUTED : Theme.TEXT);
@@ -230,6 +233,24 @@ public class MusicScreen extends Screen {
         }
     }
 
+    /** Shown until the two helper tools are on this PC. */
+    private void setup(DrawContext ctx, int mouseX, int mouseY) {
+        int cx = (listLeft() + listRight()) / 2;
+        int y = (listTop() + listBottom()) / 2 - 36;
+        ctx.drawCenteredTextWithShadow(textRenderer, "One-time music setup", cx, y, Theme.TEXT);
+        ctx.drawCenteredTextWithShadow(textRenderer, "Downloads yt-dlp and Deno (about 60 MB)", cx, y + 16, Theme.MUTED);
+        ctx.drawCenteredTextWithShadow(textRenderer, "from their official GitHub pages", cx, y + 27, Theme.MUTED);
+        if (YtDlp.installing()) {
+            spinner(ctx, cx, y + 54);
+            ctx.drawCenteredTextWithShadow(textRenderer, YtDlp.progress(), cx, y + 68, Theme.TEXT);
+            return;
+        }
+        button(ctx, cx - 40, y + 44, 80, 20, "Setup", mouseX, mouseY);
+        if (!YtDlp.progress().isEmpty()) {
+            ctx.drawCenteredTextWithShadow(textRenderer, YtDlp.progress(), cx, y + 70, Theme.MUTED);
+        }
+    }
+
     private void playerBar(DrawContext ctx, int mouseX, int mouseY) {
         int y = bottom - BAR;
         ctx.fill(left, y, right, bottom, 0xFF0C0C0C);
@@ -254,7 +275,7 @@ public class MusicScreen extends Screen {
         if (song != null) {
             Thumbnails.draw(ctx, song.id, left + 7, y + 24, 43, 24);
             text(ctx, song.title, left + 56, y + 26, textWidth, Theme.TEXT, true);
-            String sub = music.loading() ? "Loading..." : music.status().isEmpty() ? song.author : music.status();
+            String sub = music.loading() ? "Loading " + music.downloaded() + "%" : music.status().isEmpty() ? song.author : music.status();
             text(ctx, sub, left + 56, y + 38, textWidth, Theme.MUTED, false);
         } else {
             text(ctx, music.status().isEmpty() ? "Nothing playing" : music.status(), left + 8, y + 32,
@@ -403,7 +424,18 @@ public class MusicScreen extends Screen {
             return true;
         }
 
-        int row = rowAt(mx, my);
+        if (YtDlp.ready() && inside(mx, my, left, y2 - 19, SIDE, 14)) {
+            YtDlp.update();
+            return true;
+        }
+        if (!YtDlp.ready()) {
+            int setupY = (listTop() + listBottom()) / 2 - 36;
+            if (inside(mx, my, (listLeft() + listRight()) / 2 - 40, setupY + 44, 80, 20)) {
+                YtDlp.install();
+                return true;
+            }
+        }
+        int row = YtDlp.ready() ? rowAt(mx, my) : -1;
         if (row >= 0) {
             Song song = list().get(row);
             if (mx >= listRight() - 20) {
