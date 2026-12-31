@@ -122,7 +122,12 @@ public final class YtDlp {
         });
     }
 
+    /**
+     * Windows' own curl goes first: on some connections Java times out reaching GitHub while curl gets through,
+     * because curl tries every address the name has and follows the system's certificate store.
+     */
     private static Path download(HttpClient http, String url, Path to) throws Exception {
+        if (curl("-o", to.toString(), url) != null) return to;
         HttpResponse<Path> response = http.send(HttpRequest.newBuilder(URI.create(url)).build(),
                 HttpResponse.BodyHandlers.ofFile(to));
         if (response.statusCode() != 200) throw new IOException("Download answered " + response.statusCode());
@@ -130,10 +135,31 @@ public final class YtDlp {
     }
 
     private static String text(HttpClient http, String url) throws Exception {
+        String body = curl(url);
+        if (body != null) return body;
         HttpResponse<String> response = http.send(HttpRequest.newBuilder(URI.create(url)).build(),
                 HttpResponse.BodyHandlers.ofString());
         if (response.statusCode() != 200) throw new IOException("Checksum answered " + response.statusCode());
         return response.body();
+    }
+
+    /** What curl printed, or null if it is missing or failed. */
+    private static String curl(String... args) throws InterruptedException {
+        String system = System.getenv("SystemRoot");
+        String exe = WINDOWS && system != null ? system + "\\System32\\curl.exe" : "curl";
+        List<String> command = new ArrayList<>(List.of(exe, "-fsSL", "--connect-timeout", "20",
+                "--retry", "2", "--max-time", "900"));
+        command.addAll(List.of(args));
+        try {
+            Process p = new ProcessBuilder(command).redirectError(ProcessBuilder.Redirect.DISCARD).start();
+            String out = new String(p.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+            int code = p.waitFor();
+            if (code == 0) return out;
+            RSClient.LOG.warn("curl failed with code {}", code);
+        } catch (IOException e) {
+            RSClient.LOG.warn("curl is not available: {}", e.getMessage());
+        }
+        return null;
     }
 
     private static String hashFor(String sums, String asset) throws IOException {
