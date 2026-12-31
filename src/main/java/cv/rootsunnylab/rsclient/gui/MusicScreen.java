@@ -276,7 +276,8 @@ public class MusicScreen extends Screen {
             Thumbnails.draw(ctx, song.id, left + 7, y + 24, 43, 24);
             text(ctx, song.title, left + 56, y + 26, textWidth, Theme.TEXT, true);
             String sub = music.loading() ? "Loading " + music.downloaded() + "%" : music.status().isEmpty() ? song.author : music.status();
-            text(ctx, sub, left + 56, y + 38, textWidth, Theme.MUTED, false);
+            // long messages scroll instead of being cut off
+            text(ctx, sub, left + 56, y + 38, textWidth, Theme.MUTED, !music.status().isEmpty());
         } else {
             text(ctx, music.status().isEmpty() ? "Nothing playing" : music.status(), left + 8, y + 32,
                     textWidth + 48, Theme.MUTED, true);
