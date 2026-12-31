@@ -1,6 +1,7 @@
 import com.sedmelluq.discord.lavaplayer.format.StandardAudioDataFormats;
 import com.sedmelluq.discord.lavaplayer.player.*;
 import com.sedmelluq.discord.lavaplayer.source.local.LocalAudioSourceManager;
+import com.sedmelluq.discord.lavaplayer.source.http.HttpAudioSourceManager;
 import com.sedmelluq.discord.lavaplayer.tools.FriendlyException;
 import com.sedmelluq.discord.lavaplayer.track.*;
 import com.sedmelluq.discord.lavaplayer.track.playback.AudioFrame;
@@ -57,6 +58,7 @@ public class AudioCheck {
         MANAGER.registerSourceManager(new YoutubeAudioSourceManager(new Music(), new AndroidVr(), new Web(),
                 new WebEmbedded(), new MWeb(), new TvHtml5Simply()));
         MANAGER.registerSourceManager(new LocalAudioSourceManager());
+        MANAGER.registerSourceManager(new HttpAudioSourceManager());
         if (args[0].equals("local")) {
             System.out.println("LOCAL frames=" + play(load(args[1]).get(0)));
         } else {
@@ -64,10 +66,20 @@ public class AudioCheck {
             for (String query : new String[]{"ytsearch:lofi hip hop", "ytsearch:ncs music", "ytsearch:kesariya"}) {
                 List<AudioTrack> found = load(query);
                 System.out.println("SEARCH " + query + " results=" + found.size());
-                for (AudioTrack track : found.subList(0, Math.min(3, found.size()))) {
-                    int frames = play(track);
+                for (AudioTrack track : found.subList(0, Math.min(2, found.size()))) {
                     tried++;
-                    System.out.println("YOUTUBE " + track.getIdentifier() + " frames=" + frames);
+                    Process p = new ProcessBuilder("yt-dlp", "--no-playlist", "--no-warnings", "-f",
+                            "bestaudio[ext=m4a]/bestaudio", "-g",
+                            "https://www.youtube.com/watch?v=" + track.getIdentifier()).redirectErrorStream(true).start();
+                    String out = new String(p.getInputStream().readAllBytes()).trim();
+                    p.waitFor();
+                    if (p.exitValue() != 0) {
+                        System.out.println("YOUTUBE yt-dlp refused " + out.lines().reduce((x, y) -> y).orElse(""));
+                        continue;
+                    }
+                    List<AudioTrack> stream = load(out.lines().filter(l -> l.startsWith("http")).findFirst().orElse(""));
+                    int frames = stream.isEmpty() ? 0 : play(stream.get(0));
+                    System.out.println("YOUTUBE " + track.getIdentifier() + " streamed frames=" + frames);
                     if (frames >= 300) {
                         System.out.println("RESULT PLAYED after " + tried + " tries");
                         System.exit(0);

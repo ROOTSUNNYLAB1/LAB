@@ -27,6 +27,11 @@ jobs:
           cp /tmp/t/x/META-INF/jars/*.jar /tmp/t/cp/
           curl -sSfo /tmp/t/cp/slf4j.jar https://repo1.maven.org/maven2/org/slf4j/slf4j-api/2.0.13/slf4j-api-2.0.13.jar
           ffmpeg -loglevel error -f lavfi -i sine=frequency=440:duration=5 -c:a aac /tmp/t/tone.m4a
+          sudo curl -sSfLo /usr/local/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux
+          sudo chmod +x /usr/local/bin/yt-dlp
+          curl -sSfLo /tmp/t/deno.zip https://github.com/denoland/deno/releases/latest/download/deno-x86_64-unknown-linux-gnu.zip
+          sudo unzip -oq /tmp/t/deno.zip -d /usr/local/bin
+          yt-dlp --version; deno --version | head -1
           check() {
             parecord --device=dummy.monitor --file-format=wav /tmp/t/$1.wav & rec=$!
             sleep 1
