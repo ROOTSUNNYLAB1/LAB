@@ -1,6 +1,8 @@
 name: Windows 11 Lite ISO
 
 on:
+  push:
+    branches: [win11-lite]
   workflow_dispatch:
     inputs:
       iso_url:
@@ -51,7 +53,7 @@ jobs:
 
       - name: Build lite ISO
         env:
-          EDITION: ${{ inputs.edition }}
+          EDITION: ${{ inputs.edition || 'Windows 11 Pro' }}
         run: |
           .\windows-lite\lite11.ps1 -Iso "$env:RUNNER_TEMP\Win11.iso" -Edition $env:EDITION -Work C:\lite -Out C:\Win11-Lite.iso
 
