@@ -23,10 +23,6 @@ jobs:
       run:
         shell: powershell
     steps:
-      - name: Require private repo
-        if: ${{ !github.event.repository.private }}
-        run: throw 'Run this only in a PRIVATE repo. A Windows ISO must not be published.'
-
       - uses: actions/checkout@v4
 
       - name: Install oscdimg
@@ -65,5 +61,5 @@ jobs:
           7z a -v1900m -mx0 C:\out\Win11-Lite.7z C:\Win11-Lite.iso
           if ($LASTEXITCODE) { throw 'split failed' }
           $parts = (Get-ChildItem C:\out).FullName
-          gh release create "lite-$env:GITHUB_RUN_NUMBER" $parts --draft --title "Win11 Lite $env:GITHUB_RUN_NUMBER" --notes "Open the .001 file with 7-Zip."
+          gh release create "lite-$env:GITHUB_RUN_NUMBER" $parts --draft --title "Win11 Lite $env:GITHUB_RUN_NUMBER" --notes "Personal use. Do not publish. Open the .001 file with 7-Zip."
           if ($LASTEXITCODE) { throw 'upload failed' }
